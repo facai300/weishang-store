@@ -1,0 +1,11 @@
+node_modules
+dist
+.wrangler
+.dev.vars*
+.env*
+*.log
+
+# generated catalog / images (rebuilt in CI)
+public/images/
+public/catalog/
+!public/.gitkeep
