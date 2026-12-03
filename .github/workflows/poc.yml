@@ -3,10 +3,10 @@ name: poc-tag
 on:
   workflow_dispatch:
     inputs:
-      tag_id:
-        description: 'Tag ID to build (default: Loro Piana)'
+      tag_ids:
+        description: 'Comma-separated tag IDs (default: one per section)'
         required: false
-        default: '93166766'
+        default: '93166766,93165962,93165548,93165567,93166747'
 
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
-        run: python3 scripts/poc_tag.py --tag-id ${{ inputs.tag_id }}
+        run: python3 scripts/poc_tag.py --tag-ids ${{ inputs.tag_ids }}
 
       - name: Build site
         run: npm run build
