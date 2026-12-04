@@ -1,6 +1,7 @@
 const ALBUMS = new Set([
   '_dFytGXX6koo-d7WOM1mhUFsiF_M0LmkSoCA-ozA',
   '_ddZtGxQHC4kS3yFINQf6h2JWVmi7Sl-3S6k7F_g',
+  '_dwbtGaQX2J7natZYtzud6PjpR1cAcADIoXtS7-g',
 ]);
 const BASE = 'https://www.szwego.com';
 export async function onRequestGet({ request, env }) {

@@ -1,0 +1,82 @@
+name: poc-combined3
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_source2:
+        description: 'Source2 items'
+        required: false
+        default: '300'
+      max_source3:
+        description: 'Source3 belts items'
+        required: false
+        default: '300'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poc-combined3
+  cancel-in-progress: true
+
+jobs:
+  poc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache rembg model
+        uses: actions/cache@v4
+        with:
+          path: ~/.rembg
+          key: rembg-u2net-v1
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --no-cache-dir requests "rembg==2.0.88" "onnxruntime==1.32.0" pillow boto3
+          npm ci
+
+      - name: Build 木子 five-group catalog (reuse R2)
+        env:
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: python3 scripts/poc_tag.py --tag-ids 93166766,93165962,93165548,93165567,93166747 --reuse-r2
+
+      - name: Build source2 fragment (reuse R2)
+        env:
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: python3 scripts/poc_source2.py --max-items ${{ inputs.max_source2 }} --reuse-r2 --fragment
+
+      - name: Build source3 belts fragment
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: python3 scripts/poc_source3.py --max-items ${{ inputs.max_source3 }} --fragment
+
+      - name: Merge source2
+        run: python3 scripts/merge_catalogs.py --fragment catalog-src2
+
+      - name: Merge source3
+        run: python3 scripts/merge_catalogs.py --fragment catalog-src3
+
+      - name: Build site
+        run: npm run build
+
+      - name: Deploy preview (poc alias)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler pages deploy dist --project-name weishang-store --branch poc --commit-dirty=true
