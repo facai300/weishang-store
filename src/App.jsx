@@ -9,14 +9,34 @@ const json = (url) =>
   })
 
 let manifestPromise
-let searchPromise
+let feedPromise
+let searchLitePromise
 const chunkCache = new Map()
+const productPromises = new Map()
 
 const getManifest = () => (manifestPromise ||= json('/catalog/manifest.json'))
-const getSearch = () => (searchPromise ||= json('/catalog/search-index.json'))
+const getFeed = () => (feedPromise ||= json('/catalog/feed.json'))
+const getSearchLite = () => (searchLitePromise ||= json('/catalog/search-lite.json'))
 const getChunk = (path) => {
   if (!chunkCache.has(path)) chunkCache.set(path, json(`/${path}`))
   return chunkCache.get(path)
+}
+
+function fnv1a(s) {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 16777619) >>> 0
+  }
+  return h >>> 0
+}
+const shardOf = (id) => (fnv1a(String(id)) % 256).toString(16).padStart(2, '0')
+const getProduct = (id) => {
+  const shard = shardOf(id)
+  if (!productPromises.has(shard)) {
+    productPromises.set(shard, json(`/catalog/products/${shard}.json`))
+  }
+  return productPromises.get(shard).then((list) => list.find((x) => x.id === id) || null)
 }
 
 const imgUrl = (p) => (p?.startsWith('http') ? p : `/${String(p || '').replace(/^\/+/, '')}`)
@@ -75,12 +95,43 @@ function useManifest() {
   return manifest
 }
 
-function useSearchIndex() {
+function useFeed() {
   const [items, setItems] = useState(null)
   useEffect(() => {
-    getSearch().then(setItems).catch(() => setItems([]))
+    getFeed().then(setItems).catch(() => setItems([]))
   }, [])
   return items
+}
+
+function useSearchLite() {
+  const [items, setItems] = useState(null)
+  useEffect(() => {
+    getSearchLite()
+      .then((rows) => setItems((rows || []).map((x) => ({
+        id: x.i,
+        title: x.t,
+        titleShort: x.t,
+        brand: x.b,
+        leafName: x.l,
+        image: x.m,
+        cleanImage: x.m,
+      }))))
+      .catch(() => setItems([]))
+  }, [])
+  return items
+}
+
+function useProduct(id) {
+  const [state, setState] = useState({ loading: true, item: null })
+  useEffect(() => {
+    let alive = true
+    setState({ loading: true, item: null })
+    getProduct(id)
+      .then((item) => alive && setState({ loading: false, item }))
+      .catch(() => alive && setState({ loading: false, item: null }))
+    return () => { alive = false }
+  }, [id])
+  return state
 }
 
 function findLeaf(manifest, leafId) {
@@ -156,7 +207,7 @@ function FeedCard({ item }) {
 }
 
 function Home({ manifest, onContact }) {
-  const items = useSearchIndex()
+  const items = useFeed()
   const [tab, setTab] = useState('all')
   const [visible, setVisible] = useState(30)
   useEffect(() => { setVisible(30) }, [tab])
@@ -341,14 +392,13 @@ function PdpTopBar({ storeName, onContact }) {
 
 function ProductPage({ manifest, onContact }) {
   const { id } = useParams()
-  const items = useSearchIndex()
-  const item = useMemo(() => items?.find((x) => x.id === id), [items, id])
+  const { loading, item } = useProduct(id)
   const [active, setActive] = useState(0)
   const [shared, setShared] = useState(false)
 
   useEffect(() => { setActive(0) }, [id])
 
-  if (!items) return <div className="loading">加载中…</div>
+  if (loading) return <div className="loading">加载中…</div>
   if (!item) return <div className="notice">商品不存在</div>
 
   const gallery = item.galleryImages?.length ? item.galleryImages : (item.images?.length ? item.images : [item.image])
@@ -525,10 +575,10 @@ function SectionPage({ manifest }) {
 }
 
 function SearchPage() {
-  const items = useSearchIndex()
+  const items = useSearchLite()
   const [q, setQ] = useState('')
   const fuse = useMemo(() => new Fuse(items || [], {
-    keys: ['title', 'brand', 'leafName', 'type', 'source'],
+    keys: ['title', 'brand', 'leafName'],
     threshold: 0.35,
     ignoreLocation: true,
   }), [items])

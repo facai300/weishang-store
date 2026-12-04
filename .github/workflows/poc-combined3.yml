@@ -78,6 +78,9 @@ jobs:
       - name: Validate catalog
         run: python3 scripts/validate_catalog.py
 
+      - name: Build web index (shards, feed, lite search)
+        run: python3 scripts/build_web_index.py
+
       - name: Build site
         run: npm run build
 
