@@ -39,6 +39,7 @@ def lite(item):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--feed-size', type=int, default=FEED_SIZE)
+    ap.add_argument('--search-limit', type=int, default=50000)
     args = ap.parse_args()
 
     items = json.load(open(os.path.join(CAT, 'search-index.json')))
@@ -52,12 +53,15 @@ def main():
     for prefix, bucket in buckets.items():
         json.dump(bucket, open(os.path.join(SHARDS, f'{prefix}.json'), 'w'), ensure_ascii=False)
 
-    feed = items[:args.feed_size]
+    recent = sorted(items, key=lambda x: -(x.get('ts') or 0))
+    feed = recent[:args.feed_size]
+    search = recent[:args.search_limit]
     json.dump(feed, open(os.path.join(CAT, 'feed.json'), 'w'), ensure_ascii=False)
-    json.dump([lite(x) for x in items], open(os.path.join(CAT, 'search-lite.json'), 'w'), ensure_ascii=False)
+    json.dump([lite(x) for x in search], open(os.path.join(CAT, 'search-lite.json'), 'w'), ensure_ascii=False)
     meta = {
         'items': len(items),
         'feed': len(feed),
+        'search': len(search),
         'shards': len(buckets),
         'shardCount': SHARD_COUNT,
         'generatedAt': __import__('datetime').datetime.utcnow().isoformat() + 'Z',

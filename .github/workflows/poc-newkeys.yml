@@ -1,0 +1,82 @@
+name: poc-newkeys
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poc-newkeys
+  cancel-in-progress: true
+
+jobs:
+  poc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --no-cache-dir requests "rembg==2.0.88" "onnxruntime==1.32.0" pillow boto3
+          npm ci
+
+      - name: Migrate R2 covers to source keys
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python3 scripts/migrate_r2_keys.py
+
+      - name: Build 木子 five-group catalog (new keys)
+        env:
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: python3 scripts/poc_tag.py --tag-ids 93166766,93165962,93165548,93165567,93166747 --reuse-r2
+
+      - name: Build source2 fragment (new keys)
+        env:
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: python3 scripts/poc_source2.py --max-items 300 --reuse-r2 --fragment
+
+      - name: Build source3 belts fragment (new keys)
+        env:
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: python3 scripts/poc_source3.py --max-items 300 --reuse-r2 --fragment
+
+      - name: Merge source2
+        run: python3 scripts/merge_catalogs.py --fragment catalog-src2
+
+      - name: Merge source3
+        run: python3 scripts/merge_catalogs.py --fragment catalog-src3
+
+      - name: Normalize catalog
+        run: python3 scripts/normalize_catalog.py
+
+      - name: Validate catalog
+        run: python3 scripts/validate_catalog.py
+
+      - name: Build web index (50k search cap)
+        run: python3 scripts/build_web_index.py --search-limit 50000
+
+      - name: R2 capacity report
+        run: python3 scripts/capacity_report.py
+
+      - name: Build site
+        run: npm run build
+
+      - name: Deploy preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler pages deploy dist --project-name weishang-store --branch poc --commit-dirty=true
