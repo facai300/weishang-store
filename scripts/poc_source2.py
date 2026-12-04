@@ -27,8 +27,8 @@ CAT = os.path.join(OUT, 'catalog')
 ALBUM = '_dFytGXX6koo-d7WOM1mhUFsiF_M0LmkSoCA-ozA'
 PROXY = 'https://weishang-store.pages.dev/szw2-x7k2m9'
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36'
-SECTION_ID = 'mens-clothing'
-SECTION_NAME = "Men's Clothing"
+SECTION_ID = 'clothing'
+SECTION_NAME = 'Clothing'
 CHUNK = 50
 
 BRANDS = [

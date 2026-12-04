@@ -21,6 +21,7 @@ def main():
     frag_items = json.load(open(os.path.join(frag_dir, 'search-index.json')))
 
     os.makedirs(os.path.join(main_dir, 'leaves'), exist_ok=True)
+    main_by_id = {s['id']: s for s in main_manifest.get('sections', [])}
     for sec in frag_manifest.get('sections', []):
         for leaf in sec.get('leaves', []):
             new_chunks = []
@@ -32,7 +33,12 @@ def main():
                 shutil.copyfile(src, dst)
                 new_chunks.append(dst_rel)
             leaf['chunks'] = new_chunks
-        main_manifest.setdefault('sections', []).append(sec)
+        target = main_by_id.get(sec['id'])
+        if target:
+            target.setdefault('leaves', []).extend(sec.get('leaves', []))
+        else:
+            main_manifest.setdefault('sections', []).append(sec)
+            main_by_id[sec['id']] = sec
 
     merged = {x['id']: x for x in main_items}
     for x in frag_items:
