@@ -38,6 +38,10 @@ def exists(key):
         raise
 
 
+def delete(key):
+    client().delete_object(Bucket=bucket(), Key=key)
+
+
 def get_bytes(key):
     return client().get_object(Bucket=bucket(), Key=key)['Body'].read()
 

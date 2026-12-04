@@ -49,6 +49,10 @@ def fetch_muzi(src, args, state):
                  timeout=30).json()
     tag_list = _check(tags, 'tags')['allTags']
     items, seen = {}, set()
+    if args.resume:
+        for it in _load_partial(src, args):
+            items[it['id']] = it
+            seen.add(it['id'])
     cursors = state.get('cursors') or {}
     done = set(state.get('done') or [])
     for idx, t in enumerate(tag_list):
@@ -85,6 +89,11 @@ def fetch_muzi(src, args, state):
             if not pg.get('isLoadMore') or not fresh or not nxt or nxt == ts:
                 break
             ts = nxt
+            if pages % 20 == 0 and args.upload:
+                cursors[str(tid)] = ts
+                state.update({'cursors': cursors, 'done': sorted(done), 'tagIndex': idx,
+                              'fetched': len(items), 'updatedAt': int(time.time())})
+                _save_state(src, args, state, items)
             time.sleep(args.sleep)
         cursors[str(tid)] = ''
         done.add(tid)
@@ -93,7 +102,7 @@ def fetch_muzi(src, args, state):
         print(f'  tag {idx + 1}/{len(tag_list)} {t.get("tagName")} '
               f'fetched={len(items)} pages={pages}', flush=True)
         if args.upload:
-            _save_state(src, args, state)
+            _save_state(src, args, state, items)
     return items, tag_list
 
 
@@ -104,6 +113,10 @@ def fetch_proxy(src, args, state):
     s = requests.Session()
     s.headers.update({'User-Agent': UA})
     items, seen = {}, set()
+    if args.resume:
+        for it in _load_partial(src, args):
+            items[it['id']] = it
+            seen.add(it['id'])
     ts = state.get('cursor') or ''
     pages = 0
     last_good = state.get('lastGood') or 0
@@ -147,26 +160,45 @@ def fetch_proxy(src, args, state):
         if pages % 50 == 0:
             print(f'  pages={pages} fetched={len(items)}', flush=True)
             if args.upload:
-                _save_state(src, args, state)
+                _save_state(src, args, state, items)
         time.sleep(args.sleep)
     print(f'  pages={pages} fetched={len(items)}', flush=True)
     return items, None
 
 
-def _save_state(src, args, state):
+def _state_key(src):
+    return f"raw/{src['id']}/state.json"
+
+
+def _partial_key(src):
+    return f"raw/{src['id']}/partial.json.gz"
+
+
+def _save_state(src, args, state, items=None):
     from lib import r2
-    r2.put_json_gz(f"raw/{src['id']}/{args.run_id}/state.json", state)
+    r2.put_json_gz(_state_key(src), state)
+    if items is not None:
+        r2.put_json_gz(_partial_key(src), list(items.values()))
 
 
 def _load_state(src, args):
     from lib import r2
-    key = f"raw/{src['id']}/{args.run_id}/state.json"
     try:
-        if r2.exists(key):
-            return r2.get_json_gz(key)
+        if r2.exists(_state_key(src)):
+            return r2.get_json_gz(_state_key(src))
     except Exception:  # noqa: BLE001
         pass
     return {}
+
+
+def _load_partial(src, args):
+    from lib import r2
+    try:
+        if r2.exists(_partial_key(src)):
+            return r2.get_json_gz(_partial_key(src))
+    except Exception:  # noqa: BLE001
+        pass
+    return []
 
 
 def _last_good_count(src):
@@ -260,6 +292,13 @@ def main():
     if not ok:
         return 4
     _publish_latest(src, args, items, tags)
+    if args.upload:
+        try:
+            from lib import r2
+            r2.delete(_partial_key(src))
+            r2.delete(_state_key(src))
+        except Exception:  # noqa: BLE001
+            pass
     if args.upload:
         from lib import r2
         raw = json.dumps(records, ensure_ascii=False, separators=(',', ':')).encode()
