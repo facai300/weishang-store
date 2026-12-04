@@ -204,11 +204,12 @@ jobs:
           src = s.get('sources') or {}
           req = os.environ.get('INPUT_SOURCES') or 'all'
           requested = set(src) if req == 'all' else {x.strip() for x in req.split(',') if x.strip()}
-          critical = [x for x in ('muzi', 'taizi')
-                      if x in requested and src.get(x, {}).get('status') != 'fresh']
+          stale = [x for x in requested if src.get(x, {}).get('status') != 'fresh']
+          critical = [x for x in ('muzi', 'taizi') if x in stale]
           degraded = bool(critical) and os.environ.get('ALLOW_PARTIAL') != 'true'
           print('degraded=' + ('true' if degraded else 'false'))
-          print('reason=' + (','.join(critical) if critical else ''))
+          print('partial=' + ('true' if stale else 'false'))
+          print('reason=' + (','.join(stale) if stale else ''))
           PY
         env:
           ALLOW_PARTIAL: ${{ inputs.allow_partial && 'true' || 'false' }}
@@ -289,9 +290,9 @@ jobs:
           fi
 
       - name: Fail degraded run
-        if: steps.decide.outputs.degraded == 'true'
+        if: steps.decide.outputs.degraded == 'true' || steps.decide.outputs.partial == 'true'
         run: |
-          echo "::error::critical source missing (${{ steps.decide.outputs.reason }}); kept last good catalog"
+          echo "::error::source not fresh (${{ steps.decide.outputs.reason }}); deployed last good data"
           exit 1
 
   alert:
