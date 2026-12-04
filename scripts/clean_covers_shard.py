@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import sys
+import multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -68,7 +69,8 @@ def main():
     failures = []
     item_map = {it['id']: it for it in todo}
     tasks = [(it, tmp_dir) for it in todo]
-    with ProcessPoolExecutor(max_workers=max(1, args.workers)) as ex:
+    with ProcessPoolExecutor(max_workers=max(1, args.workers),
+                             mp_context=mp.get_context('spawn')) as ex:
         for iid, path, err in ex.map(clean_one, tasks, chunksize=1):
             if err or not path:
                 fail += 1
