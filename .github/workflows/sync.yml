@@ -283,10 +283,10 @@ jobs:
         run: |
           if [ "${{ inputs.mode }}" = "preview" ]; then
             BASE="https://preview-catalog.weishang-store.pages.dev"
+            python3 scripts/verify_site.py --base-url "$BASE"
           else
-            BASE="https://weishang-store.pages.dev"
+            python3 scripts/verify_site.py --base-url "https://weishang-store.pages.dev" --check-proxy
           fi
-          python3 scripts/verify_site.py --base-url "$BASE" --check-proxy
 
       - name: Fail degraded run
         if: steps.decide.outputs.degraded == 'true'

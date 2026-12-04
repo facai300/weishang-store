@@ -132,6 +132,7 @@ def is_over_capacity(r2, max_gb):
 
 def write_summary(args, payload):
     path = os.path.join(args.work_dir, f'clean-{args.shard:02d}.json')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(payload, f, ensure_ascii=False, indent=1)
 
