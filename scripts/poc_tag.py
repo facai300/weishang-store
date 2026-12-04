@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Build a multi-tag POC catalog: fetch tag items, cut out covers, upload to R2.
+"""Build a POC catalog using the album's own tag groups.
+
+Tag groups come from /commodity/tags result.tagGroups:
+  Down Jackets / Clothing / Sneakers / Bags / Niche Sneakers /
+  Women / Men / Watches / Belts / Accessories
 
 Usage:
   python3 scripts/poc_tag.py --tag-ids 93166766,93165962,93165548,93165567,93166747
-  python3 scripts/poc_tag.py --tag-ids 93166766 --no-upload
+  python3 scripts/poc_tag.py --tag-ids ... --reuse-r2
 """
 import argparse
 import io
@@ -12,8 +16,8 @@ import os
 import re
 import sys
 import urllib.request
+from collections import defaultdict
 
-import requests
 from PIL import Image, ImageOps
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,11 +26,8 @@ from fetch_album import session, get_tags, get_tag_items  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'public')
 CAT = os.path.join(OUT, 'catalog')
-TAGMAP = os.path.join(ROOT, 'data', 'tag_sections.json')
+GROUPS_PATH = os.path.join(ROOT, 'data', 'tag_groups.json')
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36'
-SECTION_NAME = {'footwear': 'Footwear', 'clothing': 'Clothing', 'bags': 'Bags',
-                'watches': 'Watches', 'accessories': 'Accessories'}
-SECTION_ORDER = ['footwear', 'clothing', 'bags', 'watches', 'accessories']
 CHUNK = 50
 
 
@@ -94,78 +95,46 @@ def upload_r2(path, key):
     })
 
 
-def build_tag(s, tag, meta, public, no_upload, clean_dir):
-    items, pages = get_tag_items(s, tag['tagId'])
-    section = meta['section']
-    leaf = f"{section}-{slug(tag['tagName'])}"
-    leaf_name = tag['tagName']
-    print(f"tag={tag['tagName']} declared={tag.get('itemCount')} fetched={len(items)} "
-          f"pages={pages} section={section}", flush=True)
-
-    catalog = []
-    okc = 0
-    for n, it in enumerate(items, 1):
-        imgs = [hd(u) for u in (it.get('imgs') or []) if isinstance(u, str)]
-        if not imgs:
-            continue
-        iid = it['id']
-        clean_url = f'{public}/covers/{iid}.webp' if public else ''
-        if not no_upload:
-            try:
-                dst = os.path.join(clean_dir, f'{iid}.webp')
-                cutout(imgs[0], dst)
-                upload_r2(dst, f'covers/{iid}.webp')
-                okc += 1
-            except Exception as e:
-                clean_url = ''
-                print('  clean/upload fail', iid, str(e)[:80], flush=True)
-        catalog.append({
-            'id': iid,
-            'title': it.get('title') or iid,
-            'titleShort': (it.get('title') or iid)[:80],
-            'description': it.get('title') or iid,
-            'image': imgs[0],
-            'images': imgs,
-            'cleanImage': clean_url,
-            'galleryImages': imgs,
-            'detailImages': imgs,
-            'section': section,
-            'leaf': leaf,
-            'leafName': leaf_name,
-            'brand': leaf_name,
-            'type': '',
-            'source': '木子',
-            'price': None,
-        })
-        if n % 20 == 0:
-            print(f'  {n}/{len(items)} clean_ok={okc}', flush=True)
-
-    return {'tag': tag, 'section': section, 'leaf': leaf, 'leafName': leaf_name,
-            'items': catalog, 'pages': pages, 'clean_ok': okc}
+def item_record(it, section_id, leaf, leaf_name, clean_url):
+    imgs = [hd(u) for u in (it.get('imgs') or []) if isinstance(u, str)]
+    if not imgs:
+        return None
+    return {
+        'id': it['id'],
+        'title': it.get('title') or it['id'],
+        'titleShort': (it.get('title') or it['id'])[:80],
+        'description': it.get('title') or it['id'],
+        'image': imgs[0],
+        'images': imgs,
+        'cleanImage': clean_url,
+        'galleryImages': imgs,
+        'detailImages': imgs,
+        'section': section_id,
+        'leaf': leaf,
+        'leafName': leaf_name,
+        'brand': leaf_name,
+        'type': '',
+        'source': '木子',
+        'price': None,
+    }
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--tag-id', type=int, default=0)
-    ap.add_argument('--tag-ids', default='')
-    ap.add_argument('--no-upload', action='store_true')
+    ap.add_argument('--tag-ids', required=True)
+    ap.add_argument('--reuse-r2', action='store_true')
     args = ap.parse_args()
 
-    ids = [int(x) for x in args.tag_ids.split(',') if x.strip()] if args.tag_ids else []
-    if args.tag_id:
-        ids.append(args.tag_id)
-    if not ids:
-        raise SystemExit('provide --tag-id or --tag-ids')
-
-    tagmap = {x['tagId']: x for x in json.load(open(TAGMAP))}
-    for i in ids:
-        meta = tagmap.get(i)
-        if not meta or meta['section'] in ('drop', 'review'):
-            raise SystemExit(f'tag {i} is not a product tag: {meta}')
+    wanted = [int(x) for x in args.tag_ids.split(',') if x.strip()]
+    groups = json.load(open(GROUPS_PATH))
+    sections = groups['sections']
+    tag_to_sections = defaultdict(list)
+    for s in sections:
+        for tid in s['tags']:
+            tag_to_sections[tid].append(s)
 
     s = session()
-    tags = get_tags(s)
-    by_id = {t['tagId']: t for t in tags}
+    tags = {t['tagId']: t for t in get_tags(s)}
     public = os.environ.get('R2_PUBLIC_BASE', '').rstrip('/')
     clean_dir = '/tmp/poc-clean'
     os.makedirs(clean_dir, exist_ok=True)
@@ -173,34 +142,79 @@ def main():
     for f in os.listdir(os.path.join(CAT, 'leaves')):
         os.remove(os.path.join(CAT, 'leaves', f))
 
-    results = []
-    for i in ids:
-        tag = by_id.get(i)
-        if not tag:
-            print('tag missing', i, flush=True)
+    unique_items = {}
+    clean_urls = {}
+    fetched = {}
+    for tid in wanted:
+        if tid not in tags:
+            print('missing tag', tid, flush=True)
             continue
-        results.append(build_tag(s, tag, tagmap[i], public, args.no_upload, clean_dir))
+        items, pages = get_tag_items(s, tid)
+        fetched[tid] = items
+        print(f"fetched {tags[tid]['tagName']} declared={tags[tid].get('itemCount')} "
+              f"items={len(items)} pages={pages}", flush=True)
+        for it in items:
+            unique_items.setdefault(it['id'], it)
 
-    # leaves/chunks
-    leaves_by_section = {}
+    # clean/upload once per unique item
+    okc = 0
+    for n, (iid, it) in enumerate(unique_items.items(), 1):
+        if args.reuse_r2:
+            clean_urls[iid] = f'{public}/covers/{iid}.webp' if public else ''
+            continue
+        imgs = [hd(u) for u in (it.get('imgs') or []) if isinstance(u, str)]
+        if not imgs:
+            clean_urls[iid] = ''
+            continue
+        try:
+            dst = os.path.join(clean_dir, f'{iid}.webp')
+            cutout(imgs[0], dst)
+            upload_r2(dst, f'covers/{iid}.webp')
+            clean_urls[iid] = f'{public}/covers/{iid}.webp' if public else ''
+            okc += 1
+        except Exception as e:
+            clean_urls[iid] = ''
+            print('  clean/upload fail', iid, str(e)[:80], flush=True)
+        if n % 25 == 0:
+            print(f'  clean {n}/{len(unique_items)} ok={okc}', flush=True)
+
+    # build leaves per seller group
+    section_leaves = defaultdict(list)
     all_items = {}
-    for r in results:
-        chunk_paths = []
-        for n in range(0, len(r['items']), CHUNK):
-            rel = f"catalog/leaves/{r['leaf']}-{n // CHUNK:03d}.json"
-            json.dump({'items': r['items'][n:n + CHUNK]}, open(os.path.join(OUT, rel), 'w'), ensure_ascii=False)
-            chunk_paths.append(rel)
-        for it in r['items']:
-            all_items.setdefault(it['id'], it)
-        leaves_by_section.setdefault(r['section'], []).append({
-            'id': r['leaf'], 'name': r['leafName'], 'count': len(r['items']),
-            'cover': r['items'][0]['image'] if r['items'] else '',
-            'coverClean': r['items'][0]['cleanImage'] if r['items'] else '',
-            'chunks': chunk_paths,
-        })
+    for sec in sections:
+        sid = sec['id']
+        for tid in sec['tags']:
+            if tid not in fetched or tid not in tags:
+                continue
+            name = tags[tid]['tagName']
+            leaf = f"{sid}-{slug(name)}"
+            records = []
+            for it in fetched[tid]:
+                rec = item_record(it, sid, leaf, name, clean_urls.get(it['id'], ''))
+                if rec:
+                    records.append(rec)
+                    all_items.setdefault(rec['id'], rec)
+            if not records:
+                continue
+            chunks = []
+            for n in range(0, len(records), CHUNK):
+                rel = f'catalog/leaves/{leaf}-{n // CHUNK:03d}.json'
+                json.dump({'items': records[n:n + CHUNK]}, open(os.path.join(OUT, rel), 'w'), ensure_ascii=False)
+                chunks.append(rel)
+            section_leaves[sid].append({
+                'id': leaf, 'name': name, 'count': len(records),
+                'cover': records[0]['image'], 'coverClean': records[0]['cleanImage'],
+                'chunks': chunks,
+            })
 
-    sections = [{'id': s_id, 'name': SECTION_NAME[s_id], 'leaves': leaves_by_section[s_id]}
-                for s_id in SECTION_ORDER if s_id in leaves_by_section]
+    out_sections = []
+    for sec in sections:
+        leaves = section_leaves.get(sec['id']) or []
+        if not leaves:
+            continue
+        leaves.sort(key=lambda x: -x['count'])
+        out_sections.append({'id': sec['id'], 'name': sec['name'], 'leaves': leaves})
+
     manifest = {
         'store': {
             'name': '木子',
@@ -208,16 +222,15 @@ def main():
             'contact': {'whatsapp': '', 'wechat': '', 'note': '请配置 WhatsApp/微信'},
             'totalItems': len(all_items),
         },
-        'sections': sections,
+        'sections': out_sections,
         'sources': [{'name': '木子', 'count': len(all_items)}],
     }
     json.dump(manifest, open(os.path.join(CAT, 'manifest.json'), 'w'), ensure_ascii=False, indent=1)
     json.dump(list(all_items.values()), open(os.path.join(CAT, 'search-index.json'), 'w'), ensure_ascii=False)
-    print('DONE sections=' + ','.join(s['id'] for s in sections) +
-          ' leaves=' + str(sum(len(s['leaves']) for s in sections)) +
-          ' unique_items=' + str(len(all_items)), flush=True)
-    for r in results:
-        print(f"  {r['section']}/{r['leafName']}: items={len(r['items'])} clean_ok={r['clean_ok']}", flush=True)
+    print(f'DONE sections={len(out_sections)} leaves={sum(len(x["leaves"]) for x in out_sections)} '
+          f'unique_items={len(all_items)} clean_ok={okc}', flush=True)
+    for x in out_sections:
+        print(' ', x['name'], [(l['name'], l['count']) for l in x['leaves']], flush=True)
 
 
 if __name__ == '__main__':

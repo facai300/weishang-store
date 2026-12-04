@@ -158,7 +158,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--max-items', type=int, default=300)
     ap.add_argument('--reuse-r2', action='store_true')
+    ap.add_argument('--fragment', action='store_true')
     args = ap.parse_args()
+
+    cat_dir = os.path.join(OUT, 'catalog-src2') if args.fragment else CAT
+    prefix = 'catalog-src2' if args.fragment else 'catalog'
 
     items = []
     seen = set()
@@ -189,9 +193,9 @@ def main():
     public = os.environ.get('R2_PUBLIC_BASE', '').rstrip('/')
     clean_dir = '/tmp/poc2-clean'
     os.makedirs(clean_dir, exist_ok=True)
-    os.makedirs(os.path.join(CAT, 'leaves'), exist_ok=True)
-    for f in os.listdir(os.path.join(CAT, 'leaves')):
-        os.remove(os.path.join(CAT, 'leaves', f))
+    os.makedirs(os.path.join(cat_dir, 'leaves'), exist_ok=True)
+    for f in os.listdir(os.path.join(cat_dir, 'leaves')):
+        os.remove(os.path.join(cat_dir, 'leaves', f))
 
     buckets = defaultdict(list)
     clean_urls = {}
@@ -251,7 +255,7 @@ def main():
         leaf_name = records[0]['leafName']
         chunks = []
         for n in range(0, len(records), CHUNK):
-            rel = f'catalog/leaves/{leaf_id}-{n // CHUNK:03d}.json'
+            rel = f'{prefix}/leaves/{leaf_id}-{n // CHUNK:03d}.json'
             json.dump({'items': records[n:n + CHUNK]}, open(os.path.join(OUT, rel), 'w'), ensure_ascii=False)
             chunks.append(rel)
         for r in records:
@@ -270,8 +274,8 @@ def main():
         'sections': [{'id': SECTION_ID, 'name': SECTION_NAME, 'leaves': leaves}],
         'sources': [{'name': '太子男装', 'count': len(all_items)}],
     }
-    json.dump(manifest, open(os.path.join(CAT, 'manifest.json'), 'w'), ensure_ascii=False, indent=1)
-    json.dump(list(all_items.values()), open(os.path.join(CAT, 'search-index.json'), 'w'), ensure_ascii=False)
+    json.dump(manifest, open(os.path.join(cat_dir, 'manifest.json'), 'w'), ensure_ascii=False, indent=1)
+    json.dump(list(all_items.values()), open(os.path.join(cat_dir, 'search-index.json'), 'w'), ensure_ascii=False)
     print(f'DONE items={len(all_items)} dropped={dropped} leaves={len(leaves)} clean_ok={len(clean_urls)}', flush=True)
     for l in leaves:
         print(f"  {l['name']}: {l['count']}", flush=True)
