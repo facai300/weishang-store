@@ -45,6 +45,8 @@ TYPE_WORDS = {
     'style', 'styles', 'set', 'sets', 'down', 'coat', 'coats', 'knit', 'denim',
     'sneakers', 'sneaker', 'sandal', 'slipper', 'accessories', 'accessory',
     'couple', 'high', 'sales', 'autumn', 'winter', 'spring', 'summer', 'in',
+    'ss', 'aw', 'fw', 'ml', 'crew', 'freestyle', 'edp', 'edt', 'parfum', 'sSSS',
+    'xl', 'xxl', 'xxxl', '2xl', '3xl', '4xl', '5xl', 'm', 'l', 's',
 }
 
 

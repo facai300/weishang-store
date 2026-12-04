@@ -156,7 +156,30 @@
     "椰子": "Yeezy",
     "ugg": "UGG",
     "xvessel": "xVessel",
-    "naked wolfe": "Naked Wolfe"
+    "naked wolfe": "Naked Wolfe",
+    "descente": "Descente",
+    "迪桑特": "Descente",
+    "arc'teryx": "Arc'teryx",
+    "arcteryx": "Arc'teryx",
+    "始祖鸟": "Arc'teryx",
+    "carhartt": "Carhartt",
+    "卡哈特": "Carhartt",
+    "chloé": "Chloé",
+    "chloe": "Chloé",
+    "蔻依": "Chloé",
+    "jurlique": "Jurlique",
+    "茱莉蔻": "Jurlique",
+    "parfums de marly": "Parfums de Marly",
+    "pdm": "Parfums de Marly",
+    "narciso rodriguez": "Narciso Rodriguez",
+    "narciso": "Narciso Rodriguez",
+    "paco rabanne": "Paco Rabanne",
+    "帕高": "Paco Rabanne",
+    "montblanc": "Montblanc",
+    "万宝龙": "Montblanc",
+    "the whoo": "The Whoo",
+    "whoo": "The Whoo",
+    "后": "The Whoo"
   },
   "brands": {
     "LV": {
@@ -1414,6 +1437,176 @@
       ],
       "status": "active",
       "priority": 40
+    },
+    "Descente": {
+      "display": "Descente",
+      "aliases": [
+        "descente",
+        "迪桑特"
+      ],
+      "codes": [],
+      "sections": [
+        "clothing",
+        "footwear"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "Arc'teryx": {
+      "display": "Arc'teryx",
+      "aliases": [
+        "arc'teryx",
+        "arcteryx",
+        "始祖鸟"
+      ],
+      "codes": [
+        "ARC"
+      ],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Carhartt": {
+      "display": "Carhartt",
+      "aliases": [
+        "carhartt",
+        "卡哈特"
+      ],
+      "codes": [],
+      "sections": [
+        "clothing",
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 40
+    },
+    "Chloé": {
+      "display": "Chloé",
+      "aliases": [
+        "chloe",
+        "chloé",
+        "蔻依"
+      ],
+      "codes": [],
+      "sections": [
+        "accessories",
+        "bags"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 40
+    },
+    "Jurlique": {
+      "display": "Jurlique",
+      "aliases": [
+        "jurlique",
+        "茱莉蔻"
+      ],
+      "codes": [],
+      "sections": [
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 35
+    },
+    "Parfums de Marly": {
+      "display": "Parfums de Marly",
+      "aliases": [
+        "parfums de marly",
+        "pdm"
+      ],
+      "codes": [],
+      "sections": [
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 35
+    },
+    "Narciso Rodriguez": {
+      "display": "Narciso Rodriguez",
+      "aliases": [
+        "narciso rodriguez",
+        "narciso"
+      ],
+      "codes": [],
+      "sections": [
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 35
+    },
+    "Paco Rabanne": {
+      "display": "Paco Rabanne",
+      "aliases": [
+        "paco rabanne",
+        "帕高"
+      ],
+      "codes": [],
+      "sections": [
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 35
+    },
+    "Montblanc": {
+      "display": "Montblanc",
+      "aliases": [
+        "montblanc",
+        "万宝龙"
+      ],
+      "codes": [],
+      "sections": [
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 40
+    },
+    "The Whoo": {
+      "display": "The Whoo",
+      "aliases": [
+        "the whoo",
+        "whoo",
+        "后"
+      ],
+      "codes": [],
+      "sections": [
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 30
     }
   },
   "ambiguous": {

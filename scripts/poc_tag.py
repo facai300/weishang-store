@@ -25,6 +25,7 @@ from fetch_album import session, get_tags, get_tag_items  # noqa: E402
 from lib.common import CAT, OUT, slug, hd, fetch_image, cutout, upload_r2, cover_key, cover_url
 from lib.sources import get_source
 from lib.brands import load_registry
+from lib.classify import brand_evidence
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GROUPS_PATH = os.path.join(ROOT, 'data', 'tag_groups.json')
@@ -33,10 +34,16 @@ UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Sa
 CHUNK = 50
 
 
-def item_record(it, section_id, leaf, leaf_name, clean_url):
+def item_record(it, section_id, leaf, leaf_name, clean_url, title_fallback=False):
     imgs = [hd(u) for u in (it.get('imgs') or []) if isinstance(u, str)]
     if not imgs:
         return None
+    tag_hit = load_registry().match_tag(leaf_name) or {}
+    brand, rule, tier = tag_hit.get('brand', ''), tag_hit.get('rule', ''), tag_hit.get('tier', 0)
+    if not brand and title_fallback:
+        ev = brand_evidence(it.get('title') or '', source='muzi', section=section_id) or {}
+        if ev and ev.get('tier', 0) >= 65:
+            brand, rule, tier = ev['brand'], ev.get('rule', ''), ev.get('tier', 0)
     return {
         'id': it['id'],
         'title': it.get('title') or it['id'],
@@ -50,7 +57,9 @@ def item_record(it, section_id, leaf, leaf_name, clean_url):
         'section': section_id,
         'leaf': leaf,
         'leafName': leaf_name,
-        'brand': (load_registry().match_tag(leaf_name) or {}).get('brand', ''),
+        'brand': brand,
+        'brandRule': rule,
+        'brandTier': tier,
         'type': '',
         'source': '木子',
         'ts': it.get('ts') or 0,
@@ -63,6 +72,7 @@ def main():
     ap.add_argument('--tag-ids', required=True)
     ap.add_argument('--reuse-r2', action='store_true')
     ap.add_argument('--legacy-keys', action='store_true')
+    ap.add_argument('--title-fallback', action='store_true')
     args = ap.parse_args()
 
     wanted = [int(x) for x in args.tag_ids.split(',') if x.strip()]
@@ -131,7 +141,8 @@ def main():
             leaf = f"{sid}-{slug(name)}"
             records = []
             for it in fetched[tid]:
-                rec = item_record(it, sid, leaf, name, clean_urls.get(it['id'], ''))
+                rec = item_record(it, sid, leaf, name, clean_urls.get(it['id'], ''),
+                                  title_fallback=args.title_fallback)
                 if rec:
                     records.append(rec)
                     all_items.setdefault(rec['id'], rec)

@@ -40,7 +40,7 @@ jobs:
       - name: Build 木子 five-group catalog (new keys)
         env:
           R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
-        run: python3 scripts/poc_tag.py --tag-ids 93166766,93165962,93165548,93165567,93166747 --reuse-r2
+        run: python3 scripts/poc_tag.py --tag-ids 93166766,93165962,93165548,93165567,93166747 --reuse-r2 --title-fallback
 
       - name: Build source2 fragment (clean covers, new keys)
         env:
