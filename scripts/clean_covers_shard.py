@@ -113,6 +113,8 @@ def main():
         existing.update(done)
         json.dump(existing, open(local, 'w', encoding='utf-8'), ensure_ascii=False)
 
+    for f in failures[:3]:
+        print('  FAIL', f['id'], f['error'], flush=True)
     write_summary(args, {'ok': ok, 'fail': fail, 'skip': skip, 'todo': len(todo),
                          'failures': failures[:20]})
     print(f'CLEAN shard={args.shard} todo={len(todo)} ok={ok} fail={fail} skip={skip}')
