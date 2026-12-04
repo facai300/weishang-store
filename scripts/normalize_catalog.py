@@ -5,7 +5,10 @@ import json
 import os
 import re
 import shutil
-from collections import defaultdict
+from collections import Counter, defaultdict
+
+TYPE_ORDER = ['Down Jacket', 'Jacket', 'Hoodie', 'Sweater', 'Shirt', 'T-Shirt', 'Polo', 'Jeans', 'Pants', 'Shorts', 'Suit', 'Waistcoat', 'Windbreaker', 'Women', 'Kids', 'Other Clothing']
+TYPE_INDEX = {name: i for i, name in enumerate(TYPE_ORDER)}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLIC = os.path.join(ROOT, 'public')
@@ -70,6 +73,7 @@ def main():
                 chunks.append(f'catalog/leaves/{fname}')
             for it in items:
                 all_items.setdefault(it['id'], it)
+            brand_counts = Counter(it.get('brand') for it in items if it.get('brand') and it.get('brand').strip().lower() != name.strip().lower())
             new_leaves.append({
                 'id': leaf_id,
                 'name': name,
@@ -77,8 +81,12 @@ def main():
                 'cover': items[0]['image'] if items else '',
                 'coverClean': items[0].get('cleanImage', '') if items else '',
                 'chunks': chunks,
+                'brands': [{'name': k, 'count': v} for k, v in brand_counts.most_common()],
             })
-        new_leaves.sort(key=lambda x: -x['count'])
+        if sec['id'] == 'clothing':
+            new_leaves.sort(key=lambda x: (TYPE_INDEX.get(x['name'], 99), -x['count']))
+        else:
+            new_leaves.sort(key=lambda x: -x['count'])
         if new_leaves:
             merged_sections.append({'id': sec['id'], 'name': sec['name'], 'leaves': new_leaves})
 

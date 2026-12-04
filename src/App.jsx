@@ -225,9 +225,10 @@ function LeafPage({ manifest }) {
   const [loaded, setLoaded] = useState(0)
   const [loading, setLoading] = useState(false)
   const [query, setQuery] = useState('')
+  const [brand, setBrand] = useState('')
 
   useEffect(() => {
-    setItems([]); setLoaded(0); setQuery('')
+    setItems([]); setLoaded(0); setQuery(''); setBrand('')
     if (!leaf) return
     let alive = true
     const first = Math.min(2, leaf.chunks.length)
@@ -242,11 +243,29 @@ function LeafPage({ manifest }) {
     return () => { alive = false }
   }, [leafId, leaf])
 
+  const brands = leaf?.brands || []
+
+  useEffect(() => {
+    if (!brand || !leaf || loading || loaded >= leaf.chunks.length) return
+    let alive = true
+    setLoading(true)
+    Promise.all(leaf.chunks.slice(loaded).map((c) => getChunk(c)))
+      .then((parts) => {
+        if (!alive) return
+        setItems((prev) => [...prev, ...parts.flatMap((p) => p.items)])
+        setLoaded(leaf.chunks.length)
+      })
+      .finally(() => alive && setLoading(false))
+    return () => { alive = false }
+  }, [brand, leaf, loaded, loading])
+
   const visible = useMemo(() => {
-    if (!query.trim()) return items
+    let list = items
+    if (brand) list = list.filter((x) => (x.brand || '') === brand)
+    if (!query.trim()) return list
     const q = query.trim().toLowerCase()
-    return items.filter((x) => `${x.title} ${x.brand} ${x.leafName}`.toLowerCase().includes(q))
-  }, [items, query])
+    return list.filter((x) => `${x.title} ${x.brand} ${x.leafName}`.toLowerCase().includes(q))
+  }, [items, query, brand])
 
   const loadMore = async () => {
     if (!leaf || loading || loaded >= leaf.chunks.length) return
@@ -276,6 +295,18 @@ function LeafPage({ manifest }) {
       <div className="leaf-toolbar">
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`在${leaf.name}中搜索`} />
       </div>
+      {brands.length > 1 ? (
+        <div className="brand-chips">
+          <button className={`brand-chip${brand === '' ? ' active' : ''}`} onClick={() => setBrand('')}>
+            全部 {leaf.count}
+          </button>
+          {brands.map((b) => (
+            <button key={b.name} className={`brand-chip${brand === b.name ? ' active' : ''}`} onClick={() => setBrand(b.name)}>
+              {b.name} {b.count}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="product-grid">
         {visible.map((item) => <ProductCard key={item.id} item={item} />)}
       </div>

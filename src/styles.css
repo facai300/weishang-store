@@ -745,3 +745,28 @@ code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 11p
   .pdp-info h1 { font-size: 15px; }
   .pdp-whatsapp { right: 16px; bottom: 16px; width: 48px; height: 48px; font-size: 20px; }
 }
+
+/* Brand filter chips on type pages */
+.brand-chips {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.brand-chips::-webkit-scrollbar { display: none; }
+.brand-chip {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #4b5563;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.brand-chip.active {
+  background: #111827;
+  border-color: #111827;
+  color: #fff;
+}

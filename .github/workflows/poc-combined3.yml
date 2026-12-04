@@ -64,7 +64,7 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
-        run: python3 scripts/poc_source3.py --max-items ${{ inputs.max_source3 }} --fragment
+        run: python3 scripts/poc_source3.py --max-items ${{ inputs.max_source3 }} --reuse-r2 --fragment
 
       - name: Merge source2
         run: python3 scripts/merge_catalogs.py --fragment catalog-src2

@@ -62,8 +62,23 @@ BRANDS = [
     ('Armani', [r'ARMANI', r'阿玛尼', r'\bAJ\b']),
     ('Chanel', [r'CHANEL', r'香奈儿']),
 ]
-JEANS_RE = re.compile(r'牛仔|JEANS|DENIM', re.I)
-CLOTH_RE = re.compile(r'夹克|外套|羽绒|毛衣|针织|卫衣|T恤|短袖|衬衫|衬衣|西裤|休闲裤|西装|西服|套装|大衣|风衣|马甲|短裤|裤|POLO|棉服|冲锋衣|长袖|开衫|背心', re.I)
+TYPES = [
+    ('jeans', 'Jeans', re.compile(r'牛仔|JEANS|DENIM', re.I)),
+    ('shorts', 'Shorts', re.compile(r'短裤|SHORTS', re.I)),
+    ('down', 'Down Jacket', re.compile(r'羽绒|棉服|DOWN', re.I)),
+    ('jacket', 'Jacket', re.compile(r'夹克|外套|JACKET', re.I)),
+    ('hoodie', 'Hoodie', re.compile(r'卫衣|HOODIE', re.I)),
+    ('sweater', 'Sweater', re.compile(r'毛衣|针织|SWEATER|KNIT', re.I)),
+    ('shirt', 'Shirt', re.compile(r'衬衫|衬衣|SHIRT', re.I)),
+    ('tshirt', 'T-Shirt', re.compile(r'短袖|T恤|T-SHIRT|TEE', re.I)),
+    ('polo', 'Polo', re.compile(r'POLO', re.I)),
+    ('suit', 'Suit', re.compile(r'西装|西服|套装|SUIT', re.I)),
+    ('vest', 'Waistcoat', re.compile(r'马甲|背心|VEST|WAISTCOAT', re.I)),
+    ('windbreaker', 'Windbreaker', re.compile(r'冲锋衣|WIND\s*BREAKER', re.I)),
+    ('women', 'Women', re.compile(r'女装|LADIES', re.I)),
+    ('kids', 'Kids', re.compile(r'童装|CHILDREN', re.I)),
+    ('pants', 'Pants', re.compile(r'休闲裤|西裤|长裤|裤', re.I)),
+]
 
 
 def slug(s):
@@ -98,14 +113,11 @@ def brand_of(title):
 
 
 def classify(title):
-    if JEANS_RE.search(title):
-        return ('jeans', 'Jeans', 'jeans')
-    if not CLOTH_RE.search(title):
-        return None
-    b = brand_of(title)
-    if b:
-        return (f'brand-{slug(b)}', b, b)
-    return ('other', 'Other', '')
+    for key, name, rx in TYPES:
+        if rx.search(title):
+            brand = '' if key == 'jeans' else brand_of(title)
+            return (key, name, brand)
+    return None
 
 
 _session = None
@@ -235,7 +247,7 @@ def main():
             'leaf': f'{SECTION_ID}-{leaf}',
             'leafName': leaf_name,
             'brand': brand,
-            'type': 'jeans' if leaf == 'jeans' else '',
+            'type': leaf,
             'source': '太子男装',
             'ts': it.get('ts') or 0,
             'price': None,
@@ -243,9 +255,8 @@ def main():
         if n % 20 == 0:
             print(f'  {n}/{len(items)} clean_ok={len(clean_urls)}', flush=True)
 
-    # order: Jeans first, brands by count, Other last
-    order = ['jeans'] + sorted([k for k in buckets if k.startswith('brand-')],
-                               key=lambda k: -len(buckets[k])) + (['other'] if 'other' in buckets else [])
+    type_order = {k: i for i, (k, _, _) in enumerate(TYPES)}
+    order = sorted(buckets.keys(), key=lambda k: (type_order.get(k, 99), -len(buckets[k])))
     leaves = []
     all_items = {}
     for key in order:
@@ -261,14 +272,16 @@ def main():
             chunks.append(rel)
         for r in records:
             all_items.setdefault(r['id'], r)
+        brand_counts = Counter(r['brand'] for r in records if r.get('brand'))
         leaves.append({'id': leaf_id, 'name': leaf_name, 'count': len(records),
                        'cover': records[0]['image'], 'coverClean': records[0]['cleanImage'],
-                       'chunks': chunks})
+                       'chunks': chunks,
+                       'brands': [{'name': k, 'count': v} for k, v in brand_counts.most_common()]})
 
     manifest = {
         'store': {
             'name': '太子男装',
-            'subtitle': 'Jeans · Clothing by brand',
+            'subtitle': 'Clothing by type · brand filter',
             'contact': {'whatsapp': '', 'wechat': '', 'note': '请配置 WhatsApp/微信'},
             'totalItems': len(all_items),
         },

@@ -27,6 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'public')
 CAT = os.path.join(OUT, 'catalog')
 GROUPS_PATH = os.path.join(ROOT, 'data', 'tag_groups.json')
+BRANDS_PATH = os.path.join(ROOT, 'data', 'brands.json')
+BRAND_CANON = set(json.load(open(BRANDS_PATH))['aliases'].values())
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36'
 CHUNK = 50
 
@@ -112,7 +114,7 @@ def item_record(it, section_id, leaf, leaf_name, clean_url):
         'section': section_id,
         'leaf': leaf,
         'leafName': leaf_name,
-        'brand': leaf_name,
+        'brand': leaf_name if leaf_name in BRAND_CANON else '',
         'type': '',
         'source': '木子',
         'ts': it.get('ts') or 0,
