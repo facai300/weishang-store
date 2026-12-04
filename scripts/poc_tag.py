@@ -102,7 +102,7 @@ def main():
     okc = 0
     for n, (iid, it) in enumerate(unique_items.items(), 1):
         if args.reuse_r2:
-            clean_urls[iid] = f'{public}/covers/{iid}.webp' if public else ''
+            clean_urls[iid] = cover_url(public, SRC['id'], iid, legacy=args.legacy_keys)
             continue
         imgs = [hd(u) for u in (it.get('imgs') or []) if isinstance(u, str)]
         if not imgs:
@@ -111,8 +111,8 @@ def main():
         try:
             dst = os.path.join(clean_dir, f'{iid}.webp')
             cutout(imgs[0], dst)
-            upload_r2(dst, f'covers/{iid}.webp')
-            clean_urls[iid] = f'{public}/covers/{iid}.webp' if public else ''
+            upload_r2(dst, cover_key(SRC['id'], iid, legacy=args.legacy_keys))
+            clean_urls[iid] = cover_url(public, SRC['id'], iid, legacy=args.legacy_keys)
             okc += 1
         except Exception as e:
             clean_urls[iid] = ''
