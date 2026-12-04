@@ -237,6 +237,7 @@ def main():
             'brand': brand,
             'type': 'jeans' if leaf == 'jeans' else '',
             'source': '太子男装',
+            'ts': it.get('ts') or 0,
             'price': None,
         })
         if n % 20 == 0:

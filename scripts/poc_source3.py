@@ -221,6 +221,7 @@ def main():
             'brand': brand,
             'type': 'belt',
             'source': '腰带货源',
+            'ts': it.get('ts') or 0,
             'price': None,
         })
         if n % 20 == 0:

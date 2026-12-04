@@ -115,6 +115,7 @@ def item_record(it, section_id, leaf, leaf_name, clean_url):
         'brand': leaf_name,
         'type': '',
         'source': '木子',
+        'ts': it.get('ts') or 0,
         'price': None,
     }
 

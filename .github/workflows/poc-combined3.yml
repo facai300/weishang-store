@@ -72,6 +72,12 @@ jobs:
       - name: Merge source3
         run: python3 scripts/merge_catalogs.py --fragment catalog-src3
 
+      - name: Normalize catalog
+        run: python3 scripts/normalize_catalog.py
+
+      - name: Validate catalog
+        run: python3 scripts/validate_catalog.py
+
       - name: Build site
         run: npm run build
 
