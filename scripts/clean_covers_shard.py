@@ -80,8 +80,8 @@ def main():
                 if args.upload:
                     src = item_map.get(iid, {}).get('source', '')
                     sid = SOURCE_IDS.get(src, 'other')
-                    r2.upload_file(path, f'covers/{sid}/{iid}.webp',
-                                   'image/webp', 'public,max-age=31536000,immutable')
+                    r2.put_file(path, f'covers/{sid}/{iid}.webp',
+                                'image/webp', 'public,max-age=31536000,immutable')
                 elif args.local_out:
                     dst_dir = os.path.join(args.local_out, 'covers', 'x')
                     os.makedirs(dst_dir, exist_ok=True)
