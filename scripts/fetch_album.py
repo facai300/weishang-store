@@ -31,18 +31,20 @@ def session():
     return s
 
 
-def get_tags(s):
-    u = f'{STORE}/commodity/tags?albumId={ALBUM}&transLang=zh&hasVideo=0&hideUnCategorized=true'
+def get_tags(s, album=None):
+    a = album or ALBUM
+    u = f'{STORE}/commodity/tags?albumId={a}&transLang=zh&hasVideo=0&hideUnCategorized=true'
     j = s.get(u, timeout=30).json()
     if j.get('errcode') != 0:
         raise RuntimeError(f'tags failed: {j}')
     return j['result']['allTags']
 
 
-def get_tag_items(s, tag_id, max_pages=500):
+def get_tag_items(s, tag_id, max_pages=500, album=None):
+    a = album or ALBUM
     base = (f'{STORE}/album/personal/all?searchValue=&searchImg=&startDate=&endDate='
             f'&transLang=zh&requestDataType=&slipType=0&timestamp={{ts}}'
-            f'&tagUnion=false&albumId={ALBUM}&auditPassword=')
+            f'&tagUnion=false&albumId={a}&auditPassword=')
     ts = ''
     seen = set()
     out = []

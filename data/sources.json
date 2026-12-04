@@ -7,7 +7,8 @@
       "storeAlbum": "_ddZqflNyUHyJC6Vnm_y5_PRgJqKEiwZhTohvppw",
       "mode": "public",
       "classify": "tags",
-      "enabled": true
+      "enabled": true,
+      "expectedCount": 119800
     },
     {
       "id": "taizi",
@@ -17,7 +18,8 @@
       "classify": "title_brand",
       "targetSection": "clothing",
       "jeansBucket": true,
-      "enabled": true
+      "enabled": true,
+      "expectedCount": 206700
     },
     {
       "id": "belts",
@@ -26,7 +28,8 @@
       "mode": "proxy",
       "classify": "title_brand",
       "targetSection": "belts",
-      "enabled": true
+      "enabled": true,
+      "expectedCount": 1378
     }
   ]
 }

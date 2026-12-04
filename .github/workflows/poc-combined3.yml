@@ -50,12 +50,12 @@ jobs:
       - name: Build 木子 five-group catalog (reuse R2)
         env:
           R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
-        run: python3 scripts/poc_tag.py --tag-ids 93166766,93165962,93165548,93165567,93166747 --reuse-r2
+        run: python3 scripts/poc_tag.py --tag-ids 93166766,93165962,93165548,93165567,93166747 --reuse-r2 --legacy-keys
 
       - name: Build source2 fragment (reuse R2)
         env:
           R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
-        run: python3 scripts/poc_source2.py --max-items ${{ inputs.max_source2 }} --reuse-r2 --fragment
+        run: python3 scripts/poc_source2.py --max-items ${{ inputs.max_source2 }} --reuse-r2 --legacy-keys --fragment
 
       - name: Build source3 belts fragment
         env:
@@ -64,7 +64,7 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
-        run: python3 scripts/poc_source3.py --max-items ${{ inputs.max_source3 }} --reuse-r2 --fragment
+        run: python3 scripts/poc_source3.py --max-items ${{ inputs.max_source3 }} --reuse-r2 --legacy-keys --fragment
 
       - name: Merge source2
         run: python3 scripts/merge_catalogs.py --fragment catalog-src2
@@ -80,6 +80,9 @@ jobs:
 
       - name: Build web index (shards, feed, lite search)
         run: python3 scripts/build_web_index.py
+
+      - name: R2 capacity report
+        run: python3 scripts/capacity_report.py
 
       - name: Build site
         run: npm run build

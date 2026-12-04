@@ -22,79 +22,16 @@ from PIL import Image, ImageOps
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch_album import session, get_tags, get_tag_items  # noqa: E402
+from lib.common import CAT, OUT, slug, hd, fetch_image, cutout, upload_r2, cover_key, cover_url
+from lib.sources import get_source
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'public')
-CAT = os.path.join(OUT, 'catalog')
 GROUPS_PATH = os.path.join(ROOT, 'data', 'tag_groups.json')
 BRANDS_PATH = os.path.join(ROOT, 'data', 'brands.json')
 BRAND_CANON = set(json.load(open(BRANDS_PATH))['aliases'].values())
+SRC = get_source('muzi')
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36'
 CHUNK = 50
-
-
-def slug(s):
-    return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-') or 'other'
-
-
-def hd(url):
-    if not isinstance(url, str):
-        return ''
-    return re.sub(r'!320x320r', '!1080x1080r', url)
-
-
-def fetch_image(url):
-    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Referer': 'https://www.szwego.com/'})
-    with urllib.request.urlopen(req, timeout=45) as r:
-        return r.read()
-
-
-_session = None
-
-
-def get_session():
-    global _session
-    if _session is None:
-        from rembg import new_session
-        _session = new_session('u2net')
-    return _session
-
-
-def cutout(url, dst):
-    from rembg import remove
-    raw = fetch_image(url)
-    img = Image.open(io.BytesIO(raw))
-    img = ImageOps.exif_transpose(img).convert('RGB')
-    if max(img.size) > 1800:
-        img.thumbnail((1800, 1800), Image.LANCZOS)
-    out = remove(img, session=get_session(), post_process_mask=True)
-    if out.mode != 'RGBA':
-        out = out.convert('RGBA')
-    bbox = out.getchannel('A').getbbox()
-    if not bbox:
-        raise RuntimeError('empty alpha')
-    out = out.crop(bbox)
-    w, h = out.size
-    pad = int(max(w, h) * 0.06)
-    canvas = Image.new('RGBA', (w + pad * 2, h + pad * 2), (0, 0, 0, 0))
-    canvas.paste(out, (pad, pad), out)
-    canvas.thumbnail((480, 480), Image.LANCZOS)
-    canvas.save(dst, 'WEBP', quality=88, method=6)
-
-
-def upload_r2(path, key):
-    import boto3
-    s3 = boto3.client(
-        's3',
-        endpoint_url=os.environ['R2_ENDPOINT'],
-        aws_access_key_id=os.environ['R2_ACCESS_KEY_ID'],
-        aws_secret_access_key=os.environ['R2_SECRET_ACCESS_KEY'],
-        region_name='auto',
-    )
-    s3.upload_file(path, os.environ['R2_BUCKET'], key, ExtraArgs={
-        'ContentType': 'image/webp',
-        'CacheControl': 'public,max-age=31536000,immutable',
-    })
 
 
 def item_record(it, section_id, leaf, leaf_name, clean_url):
@@ -126,6 +63,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--tag-ids', required=True)
     ap.add_argument('--reuse-r2', action='store_true')
+    ap.add_argument('--legacy-keys', action='store_true')
     args = ap.parse_args()
 
     wanted = [int(x) for x in args.tag_ids.split(',') if x.strip()]
@@ -137,7 +75,8 @@ def main():
             tag_to_sections[tid].append(s)
 
     s = session()
-    tags = {t['tagId']: t for t in get_tags(s)}
+    album = SRC['storeAlbum']
+    tags = {t['tagId']: t for t in get_tags(s, album)}
     public = os.environ.get('R2_PUBLIC_BASE', '').rstrip('/')
     clean_dir = '/tmp/poc-clean'
     os.makedirs(clean_dir, exist_ok=True)
@@ -152,7 +91,7 @@ def main():
         if tid not in tags:
             print('missing tag', tid, flush=True)
             continue
-        items, pages = get_tag_items(s, tid)
+        items, pages = get_tag_items(s, tid, album=album)
         fetched[tid] = items
         print(f"fetched {tags[tid]['tagName']} declared={tags[tid].get('itemCount')} "
               f"items={len(items)} pages={pages}", flush=True)
