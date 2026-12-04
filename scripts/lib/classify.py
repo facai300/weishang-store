@@ -1,39 +1,10 @@
-import json, os, re
+import json
+import os
+import re
+
+from .brands import load_registry
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ALIASES = {k.lower(): v for k, v in json.load(open(os.path.join(ROOT, 'data', 'brands.json')))['aliases'].items()}
-
-BRANDS = [
-    ('Loro Piana', [r'LORO\s*PIANA', r'诺悠翩雅', r'\bLP\b']),
-    ('Brunello Cucinelli', [r'BRUNELLO', r'布鲁内罗', r'\bBC\b']),
-    ('Bottega Veneta', [r'BOTTEGA', r'葆蝶', r'\bBV\b']),
-    ('Burberry', [r'BURBERRY', r'BURB', r'巴宝莉', r'巴宝利', r'\bBBR\b']),
-    ('Givenchy', [r'GIVENCHY', r'纪梵希', r'\bGVC\b']),
-    ('Moncler', [r'MONCLER', r'蒙口', r'\bMON\b']),
-    ('Ferragamo', [r'FERRAGAMO', r'菲拉格慕', r'\bFG\b']),
-    ('Dolce & Gabbana', [r'DOLCE', r'D&G', r'杜嘉班纳', r'\bDG\b']),
-    ('Thom Browne', [r'THOM\s*BROWNE', r'汤姆布朗', r'\bTB\b']),
-    ('Stone Island', [r'STONE\s*ISLAND', r'石头岛', r'\bSTO\b']),
-    ('Versace', [r'VERSACE', r'范思哲', r'\bVER\b']),
-    ('Valentino', [r'VALENTINO', r'华伦天奴', r'\bVLTN\b']),
-    ('YSL', [r'SAINT\s*LAURENT', r'圣罗兰', r'\bYSL\b']),
-    ('Tom Ford', [r'TOM\s*FORD', r'汤姆福特', r'\bTF\b']),
-    ('Z Zegna', [r'Z\s*ZEGNA', r'\bZZ\b', r'\bZz\b']),
-    ('Zegna', [r'ZEGNA', r'杰尼亚']),
-    ('Hermes', [r'HERMES', r'爱马仕', r'\bHER\b']),
-    ('LV', [r'LOUIS\s*VUITTON', r'路易威登', r'\bLV\b']),
-    ('Dior', [r'DIOR', r'迪奥', r'\bCD\b', r'\bDIO\b']),
-    ('Prada', [r'PRADA', r'普拉达', r'PRAD', r'\bPD\b', r'PR~']),
-    ('Fendi', [r'FENDI', r'芬迪', r'\bFD\b']),
-    ('Loewe', [r'LOEWE', r'罗意威', r'\bLOE\b']),
-    ('Gucci', [r'GUCCI', r'GUCC', r'古驰', r'\bGUC\b', r'双G', r'\bGG\b']),
-    ('Celine', [r'CELINE', r'赛琳']),
-    ('Ralph Lauren', [r'RAH\s*LAUREN', r'RALPH\s*LAUREN']),
-    ('Amiri', [r'AMIRI', r'爱美丽', r'\bAMI\b']),
-    ('Boss', [r'\bBOSS\b']),
-    ('Armani', [r'ARMANI', r'阿玛尼', r'\bAJ\b']),
-    ('Chanel', [r'CHANEL', r'香奈儿', r'小香', r'香家', r'双C']),
-]
 
 CLOTHING_TYPES = [
     ('jeans', 'Jeans', re.compile(r'牛仔|JEANS|DENIM', re.I)),
@@ -56,29 +27,36 @@ BELT_RE = re.compile(r'皮带|腰带|BELT|带扣|双G|双C|V扣', re.I)
 COLLAGE_RE = re.compile(r'组合图|下单图|集合图|当季爆款色|^2色|^3色|^2\.5$|^4\.0|^3\.5|^2\.5')
 
 
-def brand_of(title):
-    ascii_only = re.sub(r'[^\x00-\x7F]+', ' ', title.upper())
-    for name, pats in BRANDS:
-        for p in pats:
-            if re.search(p, ascii_only) or re.search(p, title):
-                return name
-    return ''
+def brand_of(title, source='', section=''):
+    """Brand from title using the shared registry (head codes first)."""
+    hit = load_registry().match_text(title, source=source, section=section)
+    return hit['brand'] if hit else ''
 
 
-def clothing_type(title):
+def brand_evidence(title, source='', section=''):
+    return load_registry().match_text(title, source=source, section=section)
+
+
+def brand_of_tag(tag_name):
+    hit = load_registry().match_tag(tag_name)
+    return hit['brand'] if hit else ''
+
+
+def clothing_type(title, source='', section='clothing'):
     for key, name, rx in CLOTHING_TYPES:
         if rx.search(title):
-            brand = '' if key == 'jeans' else brand_of(title)
-            return key, name, brand
+            return key, name, brand_of(title, source=source, section=section)
     return None
 
 
 def belt_brand(title):
-    return brand_of(title)
+    return brand_of(title, source='belts', section='belts')
 
 
-def is_belt_product(title):
-    t = title.strip()
+def is_belt_product(title, brand_required=False):
+    t = (title or '').strip()
     if not t or COLLAGE_RE.search(t):
         return False
-    return bool(brand_of(t)) and bool(BELT_RE.search(t))
+    if brand_required and not belt_brand(t):
+        return False
+    return bool(BELT_RE.search(t))

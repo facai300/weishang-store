@@ -7,6 +7,10 @@ import re
 import shutil
 from collections import Counter, defaultdict
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib.brands import load_registry
+
 TYPE_ORDER = ['Down Jacket', 'Jacket', 'Hoodie', 'Sweater', 'Shirt', 'T-Shirt', 'Polo', 'Jeans', 'Pants', 'Shorts', 'Suit', 'Waistcoat', 'Windbreaker', 'Women', 'Kids', 'Other Clothing']
 TYPE_INDEX = {name: i for i, name in enumerate(TYPE_ORDER)}
 
@@ -28,9 +32,13 @@ def main():
     args = ap.parse_args()
 
     aliases = {k.lower(): v for k, v in json.load(open(BRANDS))['aliases'].items()}
+    reg = load_registry()
 
     def canon(name):
         return aliases.get(name.strip().lower(), name.strip())
+
+    def canon_brand(name):
+        return reg.canonical(name or '') or (name or '').strip()
 
     manifest = json.load(open(os.path.join(CAT, 'manifest.json')))
     leaves_dir = os.path.join(CAT, 'leaves')
@@ -61,6 +69,8 @@ def main():
             for it in g['items']:
                 seen.setdefault(it['id'], it)
             items = list(seen.values())
+            for it in items:
+                it['brand'] = canon_brand(it.get('brand'))
             items.sort(key=lambda x: (-(x.get('ts') or 0), -(len(x.get('images') or [])), str(x['id'])))
             if len(items) > args.cap:
                 capped.append((sec['id'], name, len(items)))
@@ -73,7 +83,7 @@ def main():
                 chunks.append(f'catalog/leaves/{fname}')
             for it in items:
                 all_items.setdefault(it['id'], it)
-            brand_counts = Counter(it.get('brand') for it in items if it.get('brand') and it.get('brand').strip().lower() != name.strip().lower())
+            brand_counts = Counter(canon_brand(it.get('brand')) for it in items if it.get('brand') and it.get('brand').strip().lower() != name.strip().lower())
             new_leaves.append({
                 'id': leaf_id,
                 'name': name,

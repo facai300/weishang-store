@@ -1,0 +1,1057 @@
+{
+ "generatedAt": "2026-12-04T08:25:46.872980Z",
+ "registry": {
+  "brands": 67,
+  "aliases": 150,
+  "codes": 34
+ },
+ "tags": {
+  "known_items": 56785,
+  "type_only_items": 58823,
+  "missing_brands": {}
+ },
+ "titles": [
+  {
+   "source": "taizi",
+   "titles": 200,
+   "branded": 188,
+   "branded_pct": 0.94
+  },
+  {
+   "source": "belts",
+   "titles": 200,
+   "branded": 160,
+   "branded_pct": 0.8
+  }
+ ],
+ "unknown_tokens": [
+  [
+   "AJ",
+   2
+  ],
+  [
+   "BUoni",
+   2
+  ],
+  [
+   "Dimension",
+   2
+  ],
+  [
+   "Buoni",
+   1
+  ],
+  [
+   "mono gram",
+   1
+  ],
+  [
+   "flower",
+   1
+  ]
+ ],
+ "tag_rows": [
+  {
+   "tag": "Fendi 芬迪鞋子",
+   "count": 85,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Fendi",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Loro Piana",
+   "count": 47,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Loro Piana",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "UGG",
+   "count": 71,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "UGG",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Perfume",
+   "count": 107,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Purse 钱包",
+   "count": 321,
+   "section": "bags",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Hot sales in autumn秋季上装推荐",
+   "count": 220,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "THE NORTH FACE羽绒服",
+   "count": 447,
+   "section": "clothing",
+   "decision": "known",
+   "brand": "The North Face",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "moncler羽绒服",
+   "count": 1666,
+   "section": "clothing",
+   "decision": "known",
+   "brand": "Moncler",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Canadagoose羽绒服",
+   "count": 657,
+   "section": "clothing",
+   "decision": "known",
+   "brand": "Canada Goose",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "GUCCI羽绒服",
+   "count": 480,
+   "section": "clothing",
+   "decision": "known",
+   "brand": "Gucci",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Other down jackets其他汇总",
+   "count": 303,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "PRADA羽绒服",
+   "count": 639,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Prada",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Dior羽绒服",
+   "count": 406,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Dior",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "LOUIS VUITTON羽绒服",
+   "count": 569,
+   "section": "clothing",
+   "decision": "known",
+   "brand": "LV",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Burberry羽绒服",
+   "count": 462,
+   "section": "clothing",
+   "decision": "known",
+   "brand": "Burberry",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "MiuMiu鞋子",
+   "count": 92,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "MiuMiu",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Scarf围巾",
+   "count": 654,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Christian Louboutin",
+   "count": 76,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Christian Louboutin",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Celine casual shoes 赛琳休闲鞋",
+   "count": 56,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Celine",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Air Jordan 1",
+   "count": 83,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Air Jordan",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Gucci leather belt 古驰",
+   "count": 545,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Gucci",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Dunk SB",
+   "count": 377,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Nike",
+   "rule": "tag_code"
+  },
+  {
+   "tag": "Vacheron Constantin 江诗丹顿",
+   "count": 202,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Vacheron Constantin",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Air Jordan 4",
+   "count": 227,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Air Jordan",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Hot-selling shoes热销鞋",
+   "count": 239,
+   "section": "footwear",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Waistcoat马甲",
+   "count": 120,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Hot-selling jeans热销牛仔裤推荐",
+   "count": 695,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "dolce & gabbana DG鞋",
+   "count": 176,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Dolce & Gabbana",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "xVESSEL吴建豪",
+   "count": 63,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "xVessel",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Nike Shoes 耐克",
+   "count": 624,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Nike",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Air Force Series空军系列",
+   "count": 554,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Nike",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Children's shoes童鞋",
+   "count": 627,
+   "section": "footwear",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Louis Vuitton shoes LV鞋子",
+   "count": 926,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "LV",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Gucci shoes 古驰鞋子",
+   "count": 988,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Gucci",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Asics亚瑟士",
+   "count": 578,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Asics",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Yeezy 椰子系列",
+   "count": 229,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Yeezy",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "New Balance",
+   "count": 771,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "New Balance",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Lanvin浪凡",
+   "count": 191,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Lanvin",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Chanel shoes 香奈儿鞋子",
+   "count": 409,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Chanel",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "IWC万国",
+   "count": 309,
+   "section": "watches",
+   "decision": "known",
+   "brand": "IWC",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Givenchy纪梵希板鞋",
+   "count": 372,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Givenchy",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Golden Goose小脏鞋",
+   "count": 191,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Golden Goose",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Hermes shoes爱马仕鞋子",
+   "count": 535,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Hermes",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Alexander McQueen shoes 麦昆鞋子",
+   "count": 206,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Alexander McQueen",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Valentino 华伦天奴",
+   "count": 254,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Valentino",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Burberry巴宝莉鞋子",
+   "count": 401,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Burberry",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "BREITLING百年灵",
+   "count": 50,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Breitling",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Amiri 埃米尔 骨头鞋",
+   "count": 617,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Amiri",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Balenciaga 运动鞋",
+   "count": 446,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Balenciaga",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Dior shoes迪奥鞋子",
+   "count": 377,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Dior",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Prada 普拉达鞋子",
+   "count": 180,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Prada",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "OFF-WHITE休闲鞋",
+   "count": 257,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Off-White",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Jaeger-Le Coutre 积家",
+   "count": 752,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Jaeger-LeCoultre",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Omega 欧米茄",
+   "count": 903,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Omega",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "AUDEMARS PIGUET爱彼",
+   "count": 491,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Audemars Piguet",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Longines浪琴",
+   "count": 146,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Longines",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Patek Philippe百达斐丽",
+   "count": 502,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Patek Philippe",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "MCM",
+   "count": 348,
+   "section": "bags",
+   "decision": "known",
+   "brand": "MCM",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Dior",
+   "count": 1670,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Dior",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Fendi",
+   "count": 703,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Fendi",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "YSL",
+   "count": 453,
+   "section": "bags",
+   "decision": "known",
+   "brand": "YSL",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Hermes",
+   "count": 1282,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Hermes",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Celine",
+   "count": 236,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Celine",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Loewe",
+   "count": 239,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Loewe",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Chanel",
+   "count": 3514,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Chanel",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Gucci",
+   "count": 1509,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Gucci",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Balenciaga",
+   "count": 1903,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Balenciaga",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Goyard",
+   "count": 1276,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Goyard",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "MiuMiu",
+   "count": 173,
+   "section": "bags",
+   "decision": "known",
+   "brand": "MiuMiu",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Coach",
+   "count": 1482,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Coach",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Prada",
+   "count": 3063,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Prada",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Burberry",
+   "count": 1103,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Burberry",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Bottega Veneta",
+   "count": 1802,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Bottega Veneta",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Hot-selling jewelry",
+   "count": 169,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "👞 Men's leather shoes皮鞋",
+   "count": 43,
+   "section": "footwear",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Suit｜西装",
+   "count": 120,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "🩴 Sandals and slippers男士拖鞋",
+   "count": 191,
+   "section": "footwear",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Men's backpack男士书包",
+   "count": 44,
+   "section": "bags",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Lv Bag",
+   "count": 2867,
+   "section": "bags",
+   "decision": "known",
+   "brand": "LV",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Decoration装饰品",
+   "count": 138,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Stud earrings耳钉耳环",
+   "count": 1256,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "📿Necklace｜项链",
+   "count": 1047,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "⛓️Bracelet｜手链手镯",
+   "count": 1918,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Couple's ring戒指",
+   "count": 1141,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Hot-selling t",
+   "count": 253,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Hot-selling watches热销腕表",
+   "count": 151,
+   "section": "watches",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Hot-selling bags热销包",
+   "count": 720,
+   "section": "bags",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Hand bag 手拿包",
+   "count": 4,
+   "section": "bags",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Women's backpack女士双肩包",
+   "count": 199,
+   "section": "bags",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Women's boots女士靴子",
+   "count": 369,
+   "section": "footwear",
+   "decision": "type_only"
+  },
+  {
+   "tag": "W Slippers and sandals女士拖鞋凉鞋",
+   "count": 702,
+   "section": "footwear",
+   "decision": "type_only"
+  },
+  {
+   "tag": "High heels collection高跟鞋",
+   "count": 576,
+   "section": "footwear",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Women's loafers女士乐福鞋",
+   "count": 272,
+   "section": "footwear",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Windbreaker冲锋衣",
+   "count": 1971,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Children's clothing童装",
+   "count": 2095,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Suit套装",
+   "count": 867,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Ladies' wear女装",
+   "count": 5693,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Casual pants休闲裤",
+   "count": 2408,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Jacket夹克",
+   "count": 5104,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Jeans牛仔裤",
+   "count": 618,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "hoodie 卫衣",
+   "count": 4246,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Polo shirt polo衫",
+   "count": 2914,
+   "section": "clothing",
+   "decision": "known",
+   "brand": "Ralph Lauren",
+   "rule": "tag_code"
+  },
+  {
+   "tag": "Sweater毛衣",
+   "count": 2096,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Suit trousers西裤",
+   "count": 2565,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Down jacket 羽绒服",
+   "count": 1283,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Shorts短裤",
+   "count": 6238,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "👙Swimsuit泳衣",
+   "count": 573,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Short sleeves短袖",
+   "count": 4160,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Hat 帽子",
+   "count": 1228,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Shirt 衬衫",
+   "count": 3413,
+   "section": "clothing",
+   "decision": "type_only"
+  },
+  {
+   "tag": "LOEWE罗意威鞋子",
+   "count": 434,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Loewe",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Richard miller 理查德米勒",
+   "count": 661,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Richard Mille",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Armani 阿玛尼男表",
+   "count": 62,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Armani",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Louis Vuitton leather belt LV腰带",
+   "count": 792,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "LV",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "TAG Heuer泰格豪雅",
+   "count": 57,
+   "section": "watches",
+   "decision": "known",
+   "brand": "TAG Heuer",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Panerai 沛纳海",
+   "count": 359,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Panerai",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Cartier 卡地亚",
+   "count": 691,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Cartier",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Chanel 香奈儿",
+   "count": 183,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Chanel",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Air Jordon乔丹",
+   "count": 2072,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Air Jordan",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Bottega Vneta leather belt 葆蝶",
+   "count": 51,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Bottega Veneta",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Tom Ford 汤姆腰带",
+   "count": 95,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Tom Ford",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Celine Belt赛琳腰带",
+   "count": 112,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Celine",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Dior leather belt 迪奥",
+   "count": 367,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Dior",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "BVLGARI",
+   "count": 212,
+   "section": "bags",
+   "decision": "known",
+   "brand": "Bvlgari",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Hermes leather belt爱马仕",
+   "count": 612,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Hermes",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Ferragamobelt leather belt菲拉格慕",
+   "count": 410,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Ferragamo",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Sunglasses 墨镜",
+   "count": 1295,
+   "section": "accessories",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Balmain 巴尔曼",
+   "count": 123,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Balmain",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Briefcase公文包男",
+   "count": 103,
+   "section": "bags",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Fendi leather belt芬迪",
+   "count": 658,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Fendi",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "YSL leather belt圣罗兰",
+   "count": 298,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "YSL",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Prada leather belt普拉达",
+   "count": 368,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Prada",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Naked Wolfe 沃尔夫头",
+   "count": 89,
+   "section": "footwear",
+   "decision": "known",
+   "brand": "Naked Wolfe",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Loewe leather belt罗意威",
+   "count": 462,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Loewe",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Chanel leather belt香奈儿",
+   "count": 657,
+   "section": "accessories",
+   "decision": "known",
+   "brand": "Chanel",
+   "rule": "tag_alias"
+  },
+  {
+   "tag": "Suitcase 旅行拉杆箱",
+   "count": 268,
+   "section": "bags",
+   "decision": "type_only"
+  },
+  {
+   "tag": "Rolex 劳力士",
+   "count": 738,
+   "section": "watches",
+   "decision": "known",
+   "brand": "Rolex",
+   "rule": "tag_alias"
+  }
+ ]
+}

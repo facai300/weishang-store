@@ -24,11 +24,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch_album import session, get_tags, get_tag_items  # noqa: E402
 from lib.common import CAT, OUT, slug, hd, fetch_image, cutout, upload_r2, cover_key, cover_url
 from lib.sources import get_source
+from lib.brands import load_registry
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GROUPS_PATH = os.path.join(ROOT, 'data', 'tag_groups.json')
-BRANDS_PATH = os.path.join(ROOT, 'data', 'brands.json')
-BRAND_CANON = set(json.load(open(BRANDS_PATH))['aliases'].values())
 SRC = get_source('muzi')
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36'
 CHUNK = 50
@@ -51,7 +50,7 @@ def item_record(it, section_id, leaf, leaf_name, clean_url):
         'section': section_id,
         'leaf': leaf,
         'leafName': leaf_name,
-        'brand': leaf_name if leaf_name in BRAND_CANON else '',
+        'brand': (load_registry().match_tag(leaf_name) or {}).get('brand', ''),
         'type': '',
         'source': '木子',
         'ts': it.get('ts') or 0,

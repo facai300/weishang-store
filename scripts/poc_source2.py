@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lib.common import CAT, OUT, slug, hd, fetch_json, cutout, upload_r2, cover_key, cover_url, write_chunks
 from lib.sources import get_source, PROXY
-from lib.classify import clothing_type, CLOTHING_TYPES
+from lib.classify import clothing_type, CLOTHING_TYPES, brand_evidence
 
 SRC = get_source('taizi')
 ALBUM = SRC['album']
@@ -54,7 +54,9 @@ def main():
         if not c:
             dropped += 1
             continue
-        leaf, leaf_name, brand = c
+        leaf, leaf_name, _ = c
+        ev = brand_evidence(it['title'], source=SRC['id'], section=SECTION_ID) or {}
+        brand = ev.get('brand', '')
         imgs = [hd(u) for u in it['imgs'] if isinstance(u, str)]
         if not imgs:
             dropped += 1
@@ -75,7 +77,7 @@ def main():
             'image': imgs[0], 'images': imgs, 'cleanImage': clean_url,
             'galleryImages': imgs, 'detailImages': imgs,
             'section': SECTION_ID, 'leaf': f'{SECTION_ID}-{leaf}', 'leafName': leaf_name,
-            'brand': brand, 'type': leaf, 'source': SRC['name'], 'ts': it['ts'], 'price': None,
+            'brand': brand, 'brandRule': ev.get('rule', ''), 'type': leaf, 'source': SRC['name'], 'ts': it['ts'], 'price': None,
         })
         if n % 20 == 0:
             print(f'  {n}/{len(items)} clean_ok={okc}', flush=True)

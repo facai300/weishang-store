@@ -1,4 +1,11 @@
 {
+  "version": 2,
+  "defaults": {
+    "head_chars": 40,
+    "short_code_max_len": 3,
+    "min_brand_items": 20,
+    "min_precision": 0.95
+  },
   "aliases": {
     "lv": "LV",
     "louis vuitton": "LV",
@@ -28,6 +35,7 @@
     "bottega": "Bottega Veneta",
     "葆蝶家": "Bottega Veneta",
     "brunello cucinelli": "Brunello Cucinelli",
+    "brunello": "Brunello Cucinelli",
     "moncler": "Moncler",
     "蒙口": "Moncler",
     "fendi": "Fendi",
@@ -65,6 +73,1431 @@
     "ralph lauren": "Ralph Lauren",
     "dolce & gabbana": "Dolce & Gabbana",
     "dolce gabbana": "Dolce & Gabbana",
-    "dg": "Dolce & Gabbana"
-  }
+    "dg": "Dolce & Gabbana",
+    "armani": "Armani",
+    "阿玛尼": "Armani",
+    "rolex": "Rolex",
+    "劳力士": "Rolex",
+    "cartier": "Cartier",
+    "卡地亚": "Cartier",
+    "omega": "Omega",
+    "欧米茄": "Omega",
+    "jaeger-lecoultre": "Jaeger-LeCoultre",
+    "jaeger": "Jaeger-LeCoultre",
+    "jlc": "Jaeger-LeCoultre",
+    "积家": "Jaeger-LeCoultre",
+    "patek philippe": "Patek Philippe",
+    "patek": "Patek Philippe",
+    "百达翡丽": "Patek Philippe",
+    "百达斐丽": "Patek Philippe",
+    "audemars piguet": "Audemars Piguet",
+    "audemars": "Audemars Piguet",
+    "爱彼": "Audemars Piguet",
+    "panerai": "Panerai",
+    "沛纳海": "Panerai",
+    "iwc": "IWC",
+    "万国": "IWC",
+    "vacheron constantin": "Vacheron Constantin",
+    "vacheron": "Vacheron Constantin",
+    "江诗丹顿": "Vacheron Constantin",
+    "longines": "Longines",
+    "浪琴": "Longines",
+    "tag heuer": "TAG Heuer",
+    "tagheuer": "TAG Heuer",
+    "泰格豪雅": "TAG Heuer",
+    "豪雅": "TAG Heuer",
+    "breitling": "Breitling",
+    "百年灵": "Breitling",
+    "richard mille": "Richard Mille",
+    "richardmille": "Richard Mille",
+    "理查德米勒": "Richard Mille",
+    "bvlgari": "Bvlgari",
+    "bulgari": "Bvlgari",
+    "宝格丽": "Bvlgari",
+    "kiton": "Kiton",
+    "berluti": "Berluti",
+    "acne studios": "Acne Studios",
+    "acne": "Acne Studios",
+    "off-white": "Off-White",
+    "off white": "Off-White",
+    "offwhite": "Off-White",
+    "alexander mcqueen": "Alexander McQueen",
+    "mcqueen": "Alexander McQueen",
+    "麦昆": "Alexander McQueen",
+    "balmain": "Balmain",
+    "巴尔曼": "Balmain",
+    "lanvin": "Lanvin",
+    "浪凡": "Lanvin",
+    "christian louboutin": "Christian Louboutin",
+    "louboutin": "Christian Louboutin",
+    "红底鞋": "Christian Louboutin",
+    "golden goose": "Golden Goose",
+    "小脏鞋": "Golden Goose",
+    "canada goose": "Canada Goose",
+    "canadagoose": "Canada Goose",
+    "加拿大鹅": "Canada Goose",
+    "the north face": "The North Face",
+    "north face": "The North Face",
+    "北面": "The North Face",
+    "tnf": "The North Face",
+    "nike": "Nike",
+    "耐克": "Nike",
+    "air force": "Nike",
+    "空军": "Nike",
+    "air jordan": "Air Jordan",
+    "jordan": "Air Jordan",
+    "乔丹": "Air Jordan",
+    "new balance": "New Balance",
+    "新百伦": "New Balance",
+    "纽巴伦": "New Balance",
+    "asics": "Asics",
+    "亚瑟士": "Asics",
+    "yeezy": "Yeezy",
+    "椰子": "Yeezy",
+    "ugg": "UGG",
+    "xvessel": "xVessel",
+    "naked wolfe": "Naked Wolfe"
+  },
+  "brands": {
+    "LV": {
+      "display": "LV",
+      "aliases": [
+        "lv",
+        "louis vuitton",
+        "louisvuitton",
+        "路易威登"
+      ],
+      "codes": [
+        "LV"
+      ],
+      "sections": [
+        "bags",
+        "footwear",
+        "clothing",
+        "accessories",
+        "belts"
+      ],
+      "sources": [
+        "muzi",
+        "taizi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 80
+    },
+    "Loro Piana": {
+      "display": "Loro Piana",
+      "aliases": [
+        "loro piana",
+        "loropiana",
+        "诺悠翩雅"
+      ],
+      "codes": [
+        "LP"
+      ],
+      "sections": [
+        "footwear",
+        "clothing",
+        "bags",
+        "accessories"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Brunello Cucinelli": {
+      "display": "Brunello Cucinelli",
+      "aliases": [
+        "brunello cucinelli",
+        "brunello"
+      ],
+      "codes": [
+        "BC"
+      ],
+      "sections": [
+        "clothing",
+        "footwear"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Prada": {
+      "display": "Prada",
+      "aliases": [
+        "prada",
+        "普拉达"
+      ],
+      "codes": [
+        "PD",
+        "PRAD"
+      ],
+      "sections": [
+        "bags",
+        "clothing",
+        "footwear",
+        "accessories"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Gucci": {
+      "display": "Gucci",
+      "aliases": [
+        "gucci",
+        "古驰"
+      ],
+      "codes": [
+        "GUC",
+        "GG"
+      ],
+      "sections": [
+        "bags",
+        "footwear",
+        "clothing",
+        "accessories",
+        "belts"
+      ],
+      "sources": [
+        "muzi",
+        "taizi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Dior": {
+      "display": "Dior",
+      "aliases": [
+        "dior",
+        "迪奥"
+      ],
+      "codes": [
+        "CD",
+        "DIO"
+      ],
+      "sections": [
+        "bags",
+        "footwear",
+        "clothing",
+        "accessories"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Chanel": {
+      "display": "Chanel",
+      "aliases": [
+        "chanel",
+        "香奈儿"
+      ],
+      "codes": [],
+      "sections": [
+        "bags",
+        "footwear",
+        "accessories",
+        "watches"
+      ],
+      "sources": [
+        "muzi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Hermes": {
+      "display": "Hermes",
+      "aliases": [
+        "hermes",
+        "hermès",
+        "爱马仕"
+      ],
+      "codes": [
+        "HER"
+      ],
+      "sections": [
+        "bags",
+        "footwear",
+        "accessories",
+        "belts"
+      ],
+      "sources": [
+        "muzi",
+        "taizi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Burberry": {
+      "display": "Burberry",
+      "aliases": [
+        "burberry",
+        "巴宝莉",
+        "巴宝利"
+      ],
+      "codes": [
+        "BBR",
+        "BUR"
+      ],
+      "sections": [
+        "bags",
+        "clothing",
+        "footwear",
+        "accessories"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "YSL": {
+      "display": "YSL",
+      "aliases": [
+        "ysl",
+        "saint laurent",
+        "圣罗兰"
+      ],
+      "codes": [
+        "YSL"
+      ],
+      "sections": [
+        "bags",
+        "clothing",
+        "footwear",
+        "belts"
+      ],
+      "sources": [
+        "muzi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "Bottega Veneta": {
+      "display": "Bottega Veneta",
+      "aliases": [
+        "bottega veneta",
+        "bottega",
+        "葆蝶家"
+      ],
+      "codes": [
+        "BV"
+      ],
+      "sections": [
+        "bags",
+        "footwear",
+        "clothing"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "Moncler": {
+      "display": "Moncler",
+      "aliases": [
+        "moncler",
+        "蒙口"
+      ],
+      "codes": [
+        "MON"
+      ],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "Fendi": {
+      "display": "Fendi",
+      "aliases": [
+        "fendi",
+        "芬迪"
+      ],
+      "codes": [
+        "FD"
+      ],
+      "sections": [
+        "bags",
+        "footwear",
+        "accessories",
+        "belts"
+      ],
+      "sources": [
+        "muzi",
+        "taizi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "Celine": {
+      "display": "Celine",
+      "aliases": [
+        "celine",
+        "赛琳"
+      ],
+      "codes": [],
+      "sections": [
+        "bags",
+        "footwear",
+        "accessories"
+      ],
+      "sources": [
+        "muzi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "Loewe": {
+      "display": "Loewe",
+      "aliases": [
+        "loewe",
+        "罗意威"
+      ],
+      "codes": [
+        "LOE"
+      ],
+      "sections": [
+        "bags",
+        "footwear",
+        "clothing",
+        "accessories"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "MiuMiu": {
+      "display": "MiuMiu",
+      "aliases": [
+        "miumiu",
+        "缪缪"
+      ],
+      "codes": [],
+      "sections": [
+        "bags",
+        "footwear",
+        "clothing"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "Coach": {
+      "display": "Coach",
+      "aliases": [
+        "coach",
+        "蔻驰"
+      ],
+      "codes": [],
+      "sections": [
+        "bags",
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Goyard": {
+      "display": "Goyard",
+      "aliases": [
+        "goyard"
+      ],
+      "codes": [],
+      "sections": [
+        "bags",
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "MCM": {
+      "display": "MCM",
+      "aliases": [
+        "mcm"
+      ],
+      "codes": [],
+      "sections": [
+        "bags",
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Balenciaga": {
+      "display": "Balenciaga",
+      "aliases": [
+        "balenciaga",
+        "巴黎世家"
+      ],
+      "codes": [],
+      "sections": [
+        "bags",
+        "footwear",
+        "clothing"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "Ferragamo": {
+      "display": "Ferragamo",
+      "aliases": [
+        "ferragamo",
+        "菲拉格慕"
+      ],
+      "codes": [
+        "FG"
+      ],
+      "sections": [
+        "bags",
+        "footwear",
+        "accessories",
+        "belts"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Tom Ford": {
+      "display": "Tom Ford",
+      "aliases": [
+        "tom ford",
+        "汤姆福特"
+      ],
+      "codes": [
+        "TF"
+      ],
+      "sections": [
+        "clothing",
+        "footwear",
+        "accessories",
+        "belts"
+      ],
+      "sources": [
+        "muzi",
+        "taizi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Amiri": {
+      "display": "Amiri",
+      "aliases": [
+        "amiri",
+        "爱美丽"
+      ],
+      "codes": [
+        "AMI"
+      ],
+      "sections": [
+        "footwear",
+        "clothing",
+        "belts"
+      ],
+      "sources": [
+        "muzi",
+        "belts"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Boss": {
+      "display": "Boss",
+      "aliases": [
+        "boss"
+      ],
+      "codes": [],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Zegna": {
+      "display": "Zegna",
+      "aliases": [
+        "zegna",
+        "杰尼亚"
+      ],
+      "codes": [],
+      "sections": [
+        "clothing",
+        "footwear"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Z Zegna": {
+      "display": "Z Zegna",
+      "aliases": [
+        "z zegna"
+      ],
+      "codes": [
+        "ZZ"
+      ],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Versace": {
+      "display": "Versace",
+      "aliases": [
+        "versace",
+        "范思哲"
+      ],
+      "codes": [
+        "VER"
+      ],
+      "sections": [
+        "clothing",
+        "footwear",
+        "bags",
+        "accessories"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Valentino": {
+      "display": "Valentino",
+      "aliases": [
+        "valentino",
+        "华伦天奴"
+      ],
+      "codes": [
+        "VLTN"
+      ],
+      "sections": [
+        "clothing",
+        "footwear",
+        "bags"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Givenchy": {
+      "display": "Givenchy",
+      "aliases": [
+        "givenchy",
+        "纪梵希"
+      ],
+      "codes": [
+        "GVC"
+      ],
+      "sections": [
+        "clothing",
+        "footwear",
+        "bags"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Stone Island": {
+      "display": "Stone Island",
+      "aliases": [
+        "stone island"
+      ],
+      "codes": [
+        "STO"
+      ],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Thom Browne": {
+      "display": "Thom Browne",
+      "aliases": [
+        "thom browne"
+      ],
+      "codes": [
+        "TB"
+      ],
+      "sections": [
+        "clothing",
+        "footwear"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Ralph Lauren": {
+      "display": "Ralph Lauren",
+      "aliases": [
+        "ralph lauren"
+      ],
+      "codes": [],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Dolce & Gabbana": {
+      "display": "Dolce & Gabbana",
+      "aliases": [
+        "dolce & gabbana",
+        "dolce gabbana"
+      ],
+      "codes": [
+        "DG",
+        "D&G"
+      ],
+      "sections": [
+        "clothing",
+        "footwear",
+        "bags"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Armani": {
+      "display": "Armani",
+      "aliases": [
+        "armani",
+        "阿玛尼"
+      ],
+      "codes": [],
+      "sections": [
+        "watches",
+        "clothing"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "Rolex": {
+      "display": "Rolex",
+      "aliases": [
+        "rolex",
+        "劳力士"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Cartier": {
+      "display": "Cartier",
+      "aliases": [
+        "cartier",
+        "卡地亚"
+      ],
+      "codes": [],
+      "sections": [
+        "watches",
+        "accessories"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 70
+    },
+    "Omega": {
+      "display": "Omega",
+      "aliases": [
+        "omega",
+        "欧米茄"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "Jaeger-LeCoultre": {
+      "display": "Jaeger-LeCoultre",
+      "aliases": [
+        "jaeger-lecoultre",
+        "jaeger",
+        "jlc",
+        "积家"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "Patek Philippe": {
+      "display": "Patek Philippe",
+      "aliases": [
+        "patek philippe",
+        "patek",
+        "百达翡丽",
+        "百达斐丽"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "Audemars Piguet": {
+      "display": "Audemars Piguet",
+      "aliases": [
+        "audemars piguet",
+        "audemars",
+        "爱彼"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 65
+    },
+    "Panerai": {
+      "display": "Panerai",
+      "aliases": [
+        "panerai",
+        "沛纳海"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "IWC": {
+      "display": "IWC",
+      "aliases": [
+        "iwc",
+        "万国"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "Vacheron Constantin": {
+      "display": "Vacheron Constantin",
+      "aliases": [
+        "vacheron constantin",
+        "vacheron",
+        "江诗丹顿"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "Longines": {
+      "display": "Longines",
+      "aliases": [
+        "longines",
+        "浪琴"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "TAG Heuer": {
+      "display": "TAG Heuer",
+      "aliases": [
+        "tag heuer",
+        "tagheuer",
+        "泰格豪雅",
+        "豪雅"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Breitling": {
+      "display": "Breitling",
+      "aliases": [
+        "breitling",
+        "百年灵"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Richard Mille": {
+      "display": "Richard Mille",
+      "aliases": [
+        "richard mille",
+        "richardmille",
+        "理查德米勒"
+      ],
+      "codes": [],
+      "sections": [
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "Bvlgari": {
+      "display": "Bvlgari",
+      "aliases": [
+        "bvlgari",
+        "bulgari",
+        "宝格丽"
+      ],
+      "codes": [],
+      "sections": [
+        "bags",
+        "accessories",
+        "watches"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 60
+    },
+    "Kiton": {
+      "display": "Kiton",
+      "aliases": [
+        "kiton"
+      ],
+      "codes": [
+        "KITON"
+      ],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Berluti": {
+      "display": "Berluti",
+      "aliases": [
+        "berluti"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Acne Studios": {
+      "display": "Acne Studios",
+      "aliases": [
+        "acne studios",
+        "acne"
+      ],
+      "codes": [
+        "ANCE"
+      ],
+      "sections": [
+        "clothing",
+        "accessories"
+      ],
+      "sources": [
+        "muzi",
+        "taizi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "Off-White": {
+      "display": "Off-White",
+      "aliases": [
+        "off-white",
+        "off white",
+        "offwhite"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear",
+        "clothing"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Alexander McQueen": {
+      "display": "Alexander McQueen",
+      "aliases": [
+        "alexander mcqueen",
+        "mcqueen",
+        "麦昆"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear",
+        "clothing"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Balmain": {
+      "display": "Balmain",
+      "aliases": [
+        "balmain",
+        "巴尔曼"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear",
+        "clothing"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "Lanvin": {
+      "display": "Lanvin",
+      "aliases": [
+        "lanvin",
+        "浪凡"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear",
+        "clothing"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "Christian Louboutin": {
+      "display": "Christian Louboutin",
+      "aliases": [
+        "christian louboutin",
+        "louboutin",
+        "红底鞋"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Golden Goose": {
+      "display": "Golden Goose",
+      "aliases": [
+        "golden goose",
+        "小脏鞋"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "Canada Goose": {
+      "display": "Canada Goose",
+      "aliases": [
+        "canada goose",
+        "canadagoose",
+        "加拿大鹅"
+      ],
+      "codes": [],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "The North Face": {
+      "display": "The North Face",
+      "aliases": [
+        "the north face",
+        "north face",
+        "北面",
+        "tnf"
+      ],
+      "codes": [
+        "TNF"
+      ],
+      "sections": [
+        "clothing"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "Nike": {
+      "display": "Nike",
+      "aliases": [
+        "nike",
+        "耐克",
+        "air force",
+        "空军"
+      ],
+      "codes": [
+        "DUNK",
+        "AF1"
+      ],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "Air Jordan": {
+      "display": "Air Jordan",
+      "aliases": [
+        "air jordan",
+        "jordan",
+        "乔丹"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 55
+    },
+    "New Balance": {
+      "display": "New Balance",
+      "aliases": [
+        "new balance",
+        "新百伦",
+        "纽巴伦"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "Asics": {
+      "display": "Asics",
+      "aliases": [
+        "asics",
+        "亚瑟士"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "Yeezy": {
+      "display": "Yeezy",
+      "aliases": [
+        "yeezy",
+        "椰子"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 50
+    },
+    "UGG": {
+      "display": "UGG",
+      "aliases": [
+        "ugg"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 45
+    },
+    "xVessel": {
+      "display": "xVESSEL",
+      "aliases": [
+        "xvessel"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 40
+    },
+    "Naked Wolfe": {
+      "display": "Naked Wolfe",
+      "aliases": [
+        "naked wolfe"
+      ],
+      "codes": [],
+      "sections": [
+        "footwear"
+      ],
+      "sources": [
+        "muzi"
+      ],
+      "status": "active",
+      "priority": 40
+    }
+  },
+  "ambiguous": {
+    "AJ": {
+      "candidates": [
+        "Armani",
+        "Air Jordan"
+      ],
+      "default": "Armani",
+      "require_context": [
+        "air jordan",
+        "jordan",
+        "乔丹",
+        "aj1",
+        "aj4"
+      ]
+    }
+  },
+  "nicknames": {
+    "小香": "Chanel",
+    "香家": "Chanel",
+    "双C": "Chanel",
+    "双G": "Gucci",
+    "大G": "Gucci",
+    "驴家": "LV",
+    "蒙口": "Moncler",
+    "麦昆": "Alexander McQueen",
+    "小脏鞋": "Golden Goose",
+    "椰子": "Yeezy",
+    "乔丹": "Air Jordan",
+    "红底鞋": "Christian Louboutin",
+    "g家": "Gucci",
+    "l桃心": "LV",
+    "桃心": "LV",
+    "双c": "Chanel"
+  },
+  "generic": [
+    "hot-selling",
+    "hot selling",
+    "other",
+    "collection",
+    "series",
+    "new",
+    "men",
+    "women",
+    "kids",
+    "ladies",
+    "children",
+    "suit",
+    "shorts",
+    "jacket",
+    "hoodie",
+    "shirt",
+    "polo",
+    "jeans",
+    "pants",
+    "sweater",
+    "down",
+    "vest",
+    "belt",
+    "bag",
+    "bags",
+    "shoes",
+    "watch",
+    "watches",
+    "accessories",
+    "perfume",
+    "scarf",
+    "hat",
+    "sunglasses",
+    "jewelry",
+    "decoration",
+    "top",
+    "bottom",
+    "set",
+    "sale",
+    "wholesale",
+    "factory",
+    "original",
+    "premium",
+    "quality",
+    "version",
+    "ss",
+    "aw",
+    "fw"
+  ]
 }

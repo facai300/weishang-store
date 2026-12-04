@@ -62,6 +62,9 @@ jobs:
       - name: Merge source3
         run: python3 scripts/merge_catalogs.py --fragment catalog-src3
 
+      - name: Check brand registry
+        run: python3 scripts/check_registry.py --check
+
       - name: Normalize catalog
         run: python3 scripts/normalize_catalog.py
 
@@ -70,6 +73,12 @@ jobs:
 
       - name: Build web index (50k search cap)
         run: python3 scripts/build_web_index.py --search-limit 50000
+
+      - name: Brand gates
+        run: python3 scripts/brand_report.py --check --check-site --json-out data/brand_report.json
+
+      - name: Brand accuracy eval (placement3)
+        run: python3 scripts/brand_report.py --eval-placement3 data/placement3/placement.json --check
 
       - name: R2 capacity report
         run: python3 scripts/capacity_report.py

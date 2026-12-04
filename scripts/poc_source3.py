@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lib.common import CAT, OUT, slug, hd, fetch_json, cutout, upload_r2, cover_key, cover_url, write_chunks
 from lib.sources import get_source, PROXY
-from lib.classify import is_belt_product, belt_brand
+from lib.classify import is_belt_product, belt_brand, brand_evidence
 
 SRC = get_source('belts')
 ALBUM = SRC['album']
@@ -53,7 +53,9 @@ def main():
         if not is_belt_product(it['title']):
             dropped += 1
             continue
-        brand = belt_brand(it['title'])
+        ev = brand_evidence(it['title'], source=SRC['id'], section=SECTION_ID) or {}
+        brand = ev.get('brand', '')
+        bucket = brand or 'Other'
         imgs = [hd(u) for u in it['imgs'] if isinstance(u, str)]
         if not imgs:
             dropped += 1
@@ -69,12 +71,12 @@ def main():
             except Exception as e:
                 clean_url = ''
                 print('  clean/upload fail', iid, str(e)[:80], flush=True)
-        buckets[brand].append({
+        buckets[bucket].append({
             'id': iid, 'title': it['title'], 'titleShort': it['title'][:80], 'description': it['title'],
             'image': imgs[0], 'images': imgs, 'cleanImage': clean_url,
             'galleryImages': imgs, 'detailImages': imgs,
-            'section': SECTION_ID, 'leaf': f'{SECTION_ID}-{slug(brand)}', 'leafName': brand,
-            'brand': brand, 'type': 'belt', 'source': SRC['name'], 'ts': it['ts'], 'price': None,
+            'section': SECTION_ID, 'leaf': f'{SECTION_ID}-{slug(bucket)}', 'leafName': bucket,
+            'brand': brand, 'brandRule': ev.get('rule', ''), 'type': 'belt', 'source': SRC['name'], 'ts': it['ts'], 'price': None,
         })
         if n % 20 == 0:
             print(f'  {n}/{len(items)} clean_ok={okc}', flush=True)
