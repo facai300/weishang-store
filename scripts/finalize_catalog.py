@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Turn a build plan into the Pages catalog plus versioned R2 shards."""
+import argparse
+import json
+import os
+import shutil
+import sys
+from collections import Counter, defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib.brands import load_registry  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHARD_COUNT = 256
+SEARCH_SHARDS = 32
+CHUNK = 50
+SECTION_ORDER = ['clothing', 'sneakers', 'footwear', 'bags', 'watches', 'accessories', 'belts']
+SECTION_NAMES = {'clothing': 'Clothing', 'sneakers': 'Sneakers', 'footwear': 'Footwear',
+                 'bags': 'Bags', 'watches': 'Watches', 'accessories': 'Accessories',
+                 'belts': 'Belts'}
+SOURCE_IDS = {'木子': 'muzi', '太子男装': 'taizi', '腰带货源': 'belts'}
+
+
+def fvn(s):
+    h = 2166136261
+    for b in str(s).encode('utf-8'):
+        h ^= b
+        h = (h * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def slug(s):
+    import re
+    return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-') or 'other'
+
+
+def lite(it):
+    return {'i': it['id'], 't': (it['title'] or '')[:80], 'b': it.get('brand', ''),
+            'l': it.get('leafName', ''), 's': it.get('section', ''),
+            'm': it.get('cleanImage') or it.get('image', ''), 'ts': it.get('ts', 0)}
+
+
+def full(it):
+    return {'id': it['id'], 'title': it['title'], 'image': it['image'],
+            'images': (it.get('images') or [])[:10], 'cleanImage': it.get('cleanImage', ''),
+            'brand': it.get('brand', ''), 'section': it.get('section', ''),
+            'leaf': it.get('leaf', ''), 'leafName': it.get('leafName', ''),
+            'type': it.get('type', ''), 'source': it.get('source', ''), 'ts': it.get('ts', 0)}
+
+
+def load_clean_map(work_dir, r2_enabled):
+    if not r2_enabled:
+        p = os.path.join(work_dir, 'clean-map.json')
+        return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+    from lib import r2
+    out = {}
+    for n in range(SEARCH_SHARDS):
+        key = f'meta/clean-map/shard-{n:02d}.json.gz'
+        try:
+            if r2.exists(key):
+                out.update(r2.get_json_gz(key))
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--work-dir', default=os.path.join(ROOT, '.work'))
+    ap.add_argument('--out', default=os.path.join(ROOT, 'public', 'catalog'))
+    ap.add_argument('--build-id', default=os.environ.get('GITHUB_RUN_ID', 'local'))
+    ap.add_argument('--asset-base', default=os.environ.get('R2_PUBLIC_BASE', '').rstrip('/'))
+    ap.add_argument('--feed-size', type=int, default=200)
+    ap.add_argument('--search-boot', type=int, default=10000)
+    ap.add_argument('--min-brand-items', type=int, default=20)
+    ap.add_argument('--clean-working', action='store_true')
+    ap.add_argument('--plan-prefix', default='')
+    args = ap.parse_args()
+
+    if args.clean_working:
+        for f in ('search-index.json', 'products'):
+            p = os.path.join(args.out, f)
+            if os.path.isdir(p):
+                shutil.rmtree(p)
+            elif os.path.exists(p):
+                os.remove(p)
+        img = os.path.join(ROOT, 'public', 'images')
+        if os.path.isdir(img):
+            shutil.rmtree(img)
+        print('CLEAN working files removed')
+        return 0
+
+    plan_path = os.path.join(args.work_dir, 'plan', 'plan.json')
+    if os.path.exists(plan_path):
+        plan = json.load(open(plan_path, encoding='utf-8'))
+    elif args.plan_prefix:
+        from lib import r2
+        plan = r2.get_json_gz(f"{args.plan_prefix.rstrip('/')}/plan.json.gz")
+        os.makedirs(os.path.dirname(plan_path), exist_ok=True)
+        json.dump(plan, open(plan_path, 'w', encoding='utf-8'), ensure_ascii=False)
+    else:
+        raise SystemExit(f'no plan at {plan_path}')
+    r2_enabled = bool(os.environ.get('R2_BUCKET'))
+    cmap = load_clean_map(args.work_dir, r2_enabled)
+
+    items = []
+    for it in plan['items']:
+        rec = dict(it)
+        sid = SOURCE_IDS.get(it.get('source'), 'other')
+        if cmap.get(it['id']) == it.get('srcHash'):
+            rec['cleanImage'] = f"{args.asset_base}/covers/{sid}/{it['id']}.webp" if args.asset_base else ''
+        else:
+            rec['cleanImage'] = ''
+        items.append(rec)
+
+    by_id = {it['id']: it for it in items}
+    out = args.out
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(os.path.join(out, 'leaves'), exist_ok=True)
+
+    # leaves, in plan order
+    leaves_by_section = defaultdict(list)
+    for leaf in plan['leaves']:
+        members = [by_id[i] for i in leaf_ids(plan, leaf['id']) if i in by_id]
+        members.sort(key=lambda x: (-(x.get('ts') or 0), -len(x.get('images') or []), str(x['id'])))
+        chunks = []
+        for n in range(0, len(members), CHUNK):
+            fname = f"{leaf['id']}-{n // CHUNK:03d}.json"
+            with open(os.path.join(out, 'leaves', fname), 'w', encoding='utf-8') as f:
+                json.dump({'items': [lite(x) for x in members[n:n + CHUNK]]},
+                          f, ensure_ascii=False, separators=(',', ':'))
+            chunks.append(f'catalog/leaves/{fname}')
+        brands = Counter(x.get('brand') for x in members if x.get('brand'))
+        leaves_by_section[leaf['section']].append({
+            'id': leaf['id'], 'name': leaf['name'], 'count': len(members),
+            'cover': members[0]['image'] if members else '',
+            'coverClean': members[0].get('cleanImage', '') if members else '',
+            'chunks': chunks,
+            'brands': [{'name': k, 'count': v} for k, v in brands.most_common()],
+        })
+
+    sections = []
+    for sid in sorted(leaves_by_section, key=lambda s: SECTION_ORDER.index(s) if s in SECTION_ORDER else 99):
+        ls = leaves_by_section[sid]
+        if sid != 'clothing':
+            ls.sort(key=lambda x: -x['count'])
+        sections.append({'id': sid, 'name': SECTION_NAMES.get(sid, sid.title()), 'leaves': ls})
+
+    total = len(by_id)
+    sources = Counter(it.get('source') or 'unknown' for it in by_id.values())
+    manifest = {
+        'schema': 2, 'buildId': args.build_id, 'assetBase': args.asset_base,
+        'store': {'name': '木子', 'subtitle': 'Footwear · Clothing · Bags · Watches · Accessories',
+                  'contact': {'whatsapp': '', 'wechat': '', 'note': '请配置 WhatsApp/微信'},
+                  'totalItems': total},
+        'sections': sections,
+        'sources': [{'name': k, 'count': v} for k, v in sources.most_common()],
+    }
+    json.dump(manifest, open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, separators=(',', ':'))
+
+    recent = sorted(items, key=lambda x: -(x.get('ts') or 0))
+    json.dump([full(x) for x in recent[:args.feed_size]],
+              open(os.path.join(out, 'feed.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, separators=(',', ':'))
+    json.dump([lite(x) for x in recent[:args.search_boot]],
+              open(os.path.join(out, 'search-lite.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, separators=(',', ':'))
+
+    reg = load_registry()
+    counts, secs = Counter(), defaultdict(set)
+    for it in items:
+        b = reg.canonical(it.get('brand') or '')
+        if not b or reg.status(b) != 'active':
+            continue
+        counts[b] += 1
+        secs[b].add(it.get('section'))
+    brand_rows = [{'name': b, 'display': (reg.brands.get(b) or {}).get('display', b),
+                   'slug': slug(b), 'count': n, 'sections': sorted(secs[b])}
+                  for b, n in counts.most_common() if n >= args.min_brand_items]
+    json.dump({'minItems': args.min_brand_items, 'brands': brand_rows},
+              open(os.path.join(out, 'brands.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, separators=(',', ':'))
+
+    meta = {'items': total, 'leaves': sum(len(s['leaves']) for s in sections),
+            'feed': min(args.feed_size, total), 'searchBoot': min(args.search_boot, total),
+            'shards': SHARD_COUNT, 'buildId': args.build_id,
+            'generatedAt': __import__('datetime').datetime.now(__import__('datetime').UTC)
+            .isoformat().replace('+00:00', 'Z')}
+    json.dump(meta, open(os.path.join(out, 'index-meta.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, indent=1)
+
+    # working index for gates (never deployed)
+    json.dump([full(x) for x in items], open(os.path.join(out, 'search-index.json'), 'w',
+                                             encoding='utf-8'), ensure_ascii=False)
+
+    write_shards(items, args.build_id, args.asset_base, r2_enabled, args.work_dir)
+    print(f"FINALIZE items={total} sections={len(sections)} "
+          f"leaves={meta['leaves']} brands={len(brand_rows)} build={args.build_id}")
+    return 0
+
+
+def leaf_ids(plan, leaf_id):
+    """Plan items grouped by leaf id (linear scan per leaf is fine at plan size)."""
+    cache = plan.setdefault('_leaf_index', None)
+    if cache is None:
+        idx = defaultdict(list)
+        for it in plan['items']:
+            idx[it['leaf']].append(it['id'])
+        plan['_leaf_index'] = dict(idx)
+    return plan['_leaf_index'].get(leaf_id, [])
+
+
+def write_shards(items, build_id, asset_base, r2_enabled, work_dir):
+    buckets = defaultdict(list)
+    for it in items:
+        buckets[fvn(it['id']) % SHARD_COUNT].append(full(it))
+    search = defaultdict(list)
+    for it in items:
+        search[fvn(it['id']) % SEARCH_SHARDS].append(lite(it))
+    prefix = f'catalog/v/{build_id}'
+    if r2_enabled:
+        from lib import r2
+        for n in range(SHARD_COUNT):
+            r2.put_json_gz(f'{prefix}/products/{n:02x}.json.gz', buckets.get(n, []))
+        for n in range(SEARCH_SHARDS):
+            r2.put_json_gz(f'{prefix}/search/{n:02x}.json.gz', search.get(n, []))
+    else:
+        base = os.path.join(work_dir, 'r2', prefix)
+        os.makedirs(os.path.join(base, 'products'), exist_ok=True)
+        os.makedirs(os.path.join(base, 'search'), exist_ok=True)
+        for n in range(SHARD_COUNT):
+            json.dump(buckets.get(n, []), open(os.path.join(base, 'products', f'{n:02x}.json'), 'w',
+                                               encoding='utf-8'), ensure_ascii=False)
+        for n in range(SEARCH_SHARDS):
+            json.dump(search.get(n, []), open(os.path.join(base, 'search', f'{n:02x}.json'), 'w',
+                                              encoding='utf-8'), ensure_ascii=False)
+    print(f'SHARDS products={SHARD_COUNT} search={SEARCH_SHARDS} -> {prefix}')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

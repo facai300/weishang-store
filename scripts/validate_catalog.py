@@ -43,8 +43,12 @@ def main():
                 for it in json.load(open(p))['items']:
                     count += 1
                     total_leaf_items += 1
-                    item_locations[it['id']] += 1
-                    if not it.get('cleanImage'):
+                    iid = it.get('id') or it.get('i')
+                    if not iid:
+                        errors.append(f'missing item id in {rel}')
+                        continue
+                    item_locations[iid] += 1
+                    if not (it.get('cleanImage') or it.get('m')):
                         missing_clean += 1
             if count != leaf['count']:
                 errors.append(f"leaf count mismatch {leaf['id']} manifest={leaf['count']} chunks={count}")

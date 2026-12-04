@@ -9,3 +9,7 @@ dist
 public/images/
 public/catalog/
 !public/.gitkeep
+
+.work/
+__pycache__/
+*.pyc

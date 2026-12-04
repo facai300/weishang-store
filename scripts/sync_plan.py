@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Plan a build: classify raw items, dedupe, cap leaves, shard cover work."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+from collections import Counter, defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib.brands import load_registry  # noqa: E402
+from lib.classify import clothing_type, brand_evidence, is_belt_product  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TAG_GROUPS = os.path.join(ROOT, 'data', 'tag_groups.json')
+SOURCES = os.path.join(ROOT, 'data', 'sources.json')
+SHARDS = 32
+
+
+def slug(s):
+    return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-') or 'other'
+
+
+def hd(url):
+    return re.sub(r'!320x320r|!\d+x\d+r', '!1080x1080r', url or '')
+
+
+def src_hash(url):
+    return hashlib.sha1(hd(url).encode('utf-8')).hexdigest()[:16]
+
+
+def tag_sections():
+    groups = json.load(open(TAG_GROUPS, encoding='utf-8'))
+    sec_of = {}
+    name = {}
+    for s in groups['sections']:
+        for tid in s['tags']:
+            sec_of[tid] = {'id': s['id'], 'name': s['name']}
+    return sec_of
+
+
+def load_raw(work_dir, source, r2_enabled):
+    base = os.path.join(work_dir, 'raw', source)
+    items_path = os.path.join(base, 'items.json')
+    tags_path = os.path.join(base, 'tags.json')
+    if os.path.exists(items_path):
+        items = json.load(open(items_path, encoding='utf-8'))
+        tags = json.load(open(tags_path, encoding='utf-8')) if os.path.exists(tags_path) else []
+        return items, tags, 'fresh'
+    if r2_enabled:
+        from lib import r2
+        key = f'raw/latest/{source}/items.json.gz'
+        if r2.exists(key):
+            items = r2.get_json_gz(key)
+            tags_key = f'raw/latest/{source}/tags.json.gz'
+            tags = r2.get_json_gz(tags_key) if r2.exists(tags_key) else []
+            return items, tags, 'last_good'
+    return [], [], 'missing'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--work-dir', default=os.path.join(ROOT, '.work'))
+    ap.add_argument('--sources', default='all')
+    ap.add_argument('--run-id', default=os.environ.get('GITHUB_RUN_ID', 'local'))
+    ap.add_argument('--cap', type=int, default=5000)
+    ap.add_argument('--shards', type=int, default=SHARDS)
+    ap.add_argument('--json-out', default='')
+    ap.add_argument('--upload', action='store_true')
+    args = ap.parse_args()
+
+    src_cfg = {s['id']: s for s in json.load(open(SOURCES, encoding='utf-8'))['sources']}
+    wanted = list(src_cfg) if args.sources == 'all' else [x for x in args.sources.split(',') if x]
+    r2_enabled = bool(os.environ.get('R2_BUCKET'))
+    sec_of = tag_sections()
+    reg = load_registry()
+
+    items = {}
+    leaves = defaultdict(lambda: {'section': '', 'name': '', 'items': []})
+    source_status = {}
+    dropped = Counter()
+
+    for sid in wanted:
+        src = src_cfg[sid]
+        raw, tags, status = load_raw(args.work_dir, sid, r2_enabled)
+        source_status[sid] = {'status': status, 'count': len(raw)}
+        if not raw:
+            continue
+        tag_meta = {t['tagId']: t for t in tags} if tags else {}
+        for it in raw:
+            iid = it.get('id')
+            title = it.get('title') or ''
+            imgs = [hd(u) for u in (it.get('imgs') or []) if isinstance(u, str)]
+            if not iid or not imgs:
+                dropped['no_image'] += 1
+                continue
+            if sid == 'muzi':
+                tid = it.get('tagId')
+                sec = sec_of.get(tid)
+                if not sec:
+                    dropped['no_tag_section'] += 1
+                    continue
+                tname = (tag_meta.get(tid) or {}).get('tagName') or ''
+                leaf_name = tname
+                leaf_id = f"{sec['id']}-{slug(tname)}"
+                hit = reg.match_tag(tname) or {}
+                brand, rule = hit.get('brand', ''), hit.get('rule', '')
+                if not brand:
+                    ev = brand_evidence(title, source='muzi', section=sec['id']) or {}
+                    if ev.get('tier', 0) >= 65:
+                        brand, rule = ev['brand'], ev.get('rule', '')
+                section, section_name = sec['id'], sec['name']
+                typ = ''
+            elif sid == 'taizi':
+                c = clothing_type(title, source='taizi', section='clothing')
+                if not c:
+                    dropped['no_type'] += 1
+                    continue
+                key, name, _ = c
+                leaf_name = name
+                leaf_id = f'clothing-{key}'
+                section, section_name = 'clothing', 'Clothing'
+                ev = brand_evidence(title, source='taizi', section='clothing') or {}
+                brand, rule = ev.get('brand', ''), ev.get('rule', '')
+                typ = key
+            else:  # belts
+                if not is_belt_product(title):
+                    dropped['no_belt'] += 1
+                    continue
+                ev = brand_evidence(title, source='belts', section='belts') or {}
+                brand, rule = ev.get('brand', ''), ev.get('rule', '')
+                leaf_name = brand or 'Other'
+                leaf_id = f'belts-{slug(leaf_name)}'
+                section, section_name = 'belts', 'Belts'
+                typ = 'belt'
+            rec = {
+                'id': iid, 'title': title, 'ts': it.get('ts') or 0,
+                'image': imgs[0], 'images': imgs, 'srcHash': src_hash(imgs[0]),
+                'brand': brand, 'brandRule': rule, 'type': typ,
+                'section': section, 'sectionName': section_name,
+                'leaf': leaf_id, 'leafName': leaf_name, 'source': src['name'],
+            }
+            if iid in items:
+                # keep the first source, but let a missing brand be filled
+                if not items[iid]['brand'] and brand:
+                    items[iid]['brand'] = brand
+                continue
+            items[iid] = rec
+            leaves[leaf_id]['section'] = section
+            leaves[leaf_id]['name'] = leaf_name
+            leaves[leaf_id]['items'].append(iid)
+
+    capped = []
+    for leaf_id, meta in leaves.items():
+        ids = meta['items']
+        ids.sort(key=lambda i: (-(items[i]['ts'] or 0), -len(items[i]['images']), str(i)))
+        if len(ids) > args.cap:
+            capped.append((leaf_id, len(ids)))
+            drop = ids[args.cap:]
+            for i in drop:
+                items.pop(i, None)
+            meta['items'] = ids[:args.cap]
+
+    live = set()
+    for meta in leaves.values():
+        live.update(meta['items'])
+    items = {k: v for k, v in items.items() if k in live}
+
+    plan = {
+        'runId': args.run_id,
+        'sources': source_status,
+        'items': list(items.values()),
+        'leaves': [{'id': lid, 'section': m['section'], 'name': m['name'],
+                    'count': len(m['items'])} for lid, m in sorted(leaves.items()) if m['items']],
+        'capped': capped,
+        'dropped': dict(dropped),
+    }
+    out_dir = os.path.join(args.work_dir, 'plan')
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, 'plan.json'), 'w', encoding='utf-8') as f:
+        json.dump(plan, f, ensure_ascii=False, separators=(',', ':'))
+
+    # cover work shards: only items whose srcHash is not in the clean map
+    clean_map = load_clean_map(r2_enabled)
+    todo = [i for i in plan['items'] if clean_map.get(i['id']) != i['srcHash']]
+    buckets = defaultdict(list)
+    for i in todo:
+        buckets[fvn(i['id']) % args.shards].append(
+            {'id': i['id'], 'source': i['source'], 'image': i['image'], 'srcHash': i['srcHash']})
+    jobs_dir = os.path.join(args.work_dir, 'clean-jobs')
+    os.makedirs(jobs_dir, exist_ok=True)
+    for n in range(args.shards):
+        with open(os.path.join(jobs_dir, f'shard-{n:02d}.json'), 'w', encoding='utf-8') as f:
+            json.dump(buckets.get(n, []), f, ensure_ascii=False, separators=(',', ':'))
+
+    if args.upload and r2_enabled:
+        from lib import r2
+        r2.put_json_gz(f'builds/{args.run_id}/plan.json.gz', plan)
+        for n in range(args.shards):
+            r2.put_json_gz(f'builds/{args.run_id}/clean-jobs/shard-{n:02d}.json.gz',
+                           buckets.get(n, []))
+
+    summary = {
+        'runId': args.run_id, 'items': len(plan['items']), 'leaves': len(plan['leaves']),
+        'sources': source_status, 'dropped': dict(dropped), 'capped': capped,
+        'needClean': len(todo), 'cleanMaped': len(todo) != len(plan['items']),
+        'degraded': any(v['status'] != 'fresh' for v in source_status.values()),
+    }
+    with open(os.path.join(args.work_dir, 'plan-summary.json'), 'w', encoding='utf-8') as f:
+        json.dump(summary, f, ensure_ascii=False, indent=1)
+    if args.json_out:
+        with open(args.json_out, 'w', encoding='utf-8') as f:
+            json.dump(summary, f, ensure_ascii=False, indent=1)
+    print(f"PLAN items={summary['items']} leaves={summary['leaves']} "
+          f"need_clean={summary['needClean']} degraded={summary['degraded']}")
+    print('  sources', source_status)
+    if capped:
+        print('  capped', capped[:10])
+    return 0
+
+
+def fvn(s):
+    h = 2166136261
+    for b in str(s).encode('utf-8'):
+        h ^= b
+        h = (h * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def load_clean_map(r2_enabled, prefix='meta/clean-map'):
+    if not r2_enabled:
+        local = os.path.join(ROOT, '.work', 'clean-map.json')
+        if os.path.exists(local):
+            return json.load(open(local, encoding='utf-8'))
+        return {}
+    from lib import r2
+    out = {}
+    for n in range(SHARDS):
+        key = f'{prefix}/shard-{n:02d}.json.gz'
+        try:
+            if r2.exists(key):
+                out.update(r2.get_json_gz(key))
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+if __name__ == '__main__':
+    sys.exit(main())

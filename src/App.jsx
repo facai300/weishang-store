@@ -17,8 +17,14 @@ const productPromises = new Map()
 const getManifest = () => (manifestPromise ||= json('/catalog/manifest.json'))
 const getFeed = () => (feedPromise ||= json('/catalog/feed.json'))
 const getSearchLite = () => (searchLitePromise ||= json('/catalog/search-lite.json'))
+const fromLite = (x) => (x.id ? x : {
+  id: x.i, title: x.t, titleShort: x.t, brand: x.b, leafName: x.l,
+  image: x.m, cleanImage: x.m, ts: x.ts || 0,
+})
 const getChunk = (path) => {
-  if (!chunkCache.has(path)) chunkCache.set(path, json(`/${path}`))
+  if (!chunkCache.has(path)) {
+    chunkCache.set(path, json(`/${path}`).then((d) => ({ ...d, items: (d.items || []).map(fromLite) })))
+  }
   return chunkCache.get(path)
 }
 
@@ -31,12 +37,19 @@ function fnv1a(s) {
   return h >>> 0
 }
 const shardOf = (id) => (fnv1a(String(id)) % 256).toString(16).padStart(2, '0')
-const getProduct = (id) => {
+const assetBase = (m) => (m?.assetBase || '').replace(/\/+$/, '')
+const getProduct = (id, manifest) => {
   const shard = shardOf(id)
-  if (!productPromises.has(shard)) {
-    productPromises.set(shard, json(`/catalog/products/${shard}.json`))
+  const base = assetBase(manifest)
+  const build = manifest?.buildId || ''
+  const key = `${build}:${shard}`
+  if (!productPromises.has(key)) {
+    const url = base
+      ? `${base}/catalog/v/${build}/products/${shard}.json.gz?v=${encodeURIComponent(build)}`
+      : `/catalog/products/${shard}.json`
+    productPromises.set(key, json(url))
   }
-  return productPromises.get(shard).then((list) => list.find((x) => x.id === id) || null)
+  return productPromises.get(key).then((list) => list.find((x) => x.id === id) || null)
 }
 
 const imgUrl = (p) => (p?.startsWith('http') ? p : `/${String(p || '').replace(/^\/+/, '')}`)
@@ -106,31 +119,42 @@ function useFeed() {
 function useSearchLite() {
   const [items, setItems] = useState(null)
   useEffect(() => {
+    let alive = true
     getSearchLite()
-      .then((rows) => setItems((rows || []).map((x) => ({
-        id: x.i,
-        title: x.t,
-        titleShort: x.t,
-        brand: x.b,
-        leafName: x.l,
-        image: x.m,
-        cleanImage: x.m,
-      }))))
-      .catch(() => setItems([]))
+      .then((rows) => alive && setItems((rows || []).map(fromLite)))
+      .catch(() => alive && setItems([]))
+    getManifest().then((manifest) => {
+      const base = assetBase(manifest)
+      const build = manifest?.buildId
+      if (!base || !build) return
+      const jobs = []
+      for (let n = 0; n < 32; n++) {
+        const shard = n.toString(16).padStart(2, '0')
+        jobs.push(json(`${base}/catalog/v/${build}/search/${shard}.json.gz?v=${encodeURIComponent(build)}`)
+          .catch(() => []))
+      }
+      Promise.all(jobs).then((parts) => {
+        if (!alive) return
+        const seen = new Map()
+        for (const row of parts.flat()) if (!seen.has(row.i)) seen.set(row.i, fromLite(row))
+        if (seen.size) setItems([...seen.values()])
+      }).catch(() => {})
+    }).catch(() => {})
+    return () => { alive = false }
   }, [])
   return items
 }
 
-function useProduct(id) {
+function useProduct(id, manifest) {
   const [state, setState] = useState({ loading: true, item: null })
   useEffect(() => {
     let alive = true
     setState({ loading: true, item: null })
-    getProduct(id)
+    getProduct(id, manifest)
       .then((item) => alive && setState({ loading: false, item }))
       .catch(() => alive && setState({ loading: false, item: null }))
     return () => { alive = false }
-  }, [id])
+  }, [id, manifest])
   return state
 }
 
@@ -392,7 +416,7 @@ function PdpTopBar({ storeName, onContact }) {
 
 function ProductPage({ manifest, onContact }) {
   const { id } = useParams()
-  const { loading, item } = useProduct(id)
+  const { loading, item } = useProduct(id, manifest)
   const [active, setActive] = useState(0)
   const [shared, setShared] = useState(false)
 

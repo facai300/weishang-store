@@ -1,0 +1,302 @@
+name: sync
+
+on:
+  schedule:
+    - cron: '0 18 * * 1'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview | production | dry-run'
+        default: 'preview'
+      sources:
+        description: 'all | muzi,taizi,belts'
+        default: 'all'
+      allow_partial:
+        description: 'deploy mixed fresh + last-good data'
+        type: boolean
+        default: false
+      simulate_failure:
+        description: 'source id to simulate a fetch failure (or empty)'
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      run_id: ${{ steps.meta.outputs.run_id }}
+      r2_ok: ${{ steps.check.outputs.r2_ok }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python3 -m pip install --no-cache-dir requests boto3
+      - id: meta
+        run: echo "run_id=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+      - id: check
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          python3 scripts/preflight.py --run-id "${{ steps.meta.outputs.run_id }}" --json-out .work/preflight.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          d = json.load(open('.work/preflight.json'))
+          print('r2_ok=' + ('true' if d['r2'].get('ok') else 'false'))
+          for k, v in d['sources'].items():
+              print(f'{k}_ok=' + ('true' if v.get('ok') else 'false'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preflight
+          path: .work/preflight.json
+
+  fetch:
+    needs: preflight
+    if: needs.preflight.outputs.r2_ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        source: [muzi, taizi, belts]
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --no-cache-dir requests boto3
+      - name: Fetch ${{ matrix.source }}
+        if: inputs.sources == '' || inputs.sources == 'all' || contains(inputs.sources, matrix.source)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          GITHUB_RUN_ID: ${{ needs.preflight.outputs.run_id }}
+        run: |
+          python3 scripts/sync_fetch.py --source "${{ matrix.source }}" \
+            --run-id "${{ needs.preflight.outputs.run_id }}" \
+            --resume --upload \
+            --simulate-failure "${{ inputs.simulate_failure }}" || echo "fetch_exit=$?"
+      - uses: actions/upload-artifact@v4
+        if: always() && (inputs.sources == '' || inputs.sources == 'all' || contains(inputs.sources, matrix.source))
+        with:
+          name: fetch-${{ matrix.source }}
+          path: .work/fetch-${{ matrix.source }}.json
+          if-no-files-found: warn
+
+  plan:
+    needs: [preflight, fetch]
+    if: always() && needs.preflight.outputs.r2_ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --no-cache-dir requests boto3
+      - uses: actions/download-artifact@v4
+        with:
+          path: .work
+          pattern: fetch-*
+          merge-multiple: true
+      - name: Plan catalog
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          python3 scripts/sync_plan.py --run-id "${{ needs.preflight.outputs.run_id }}" \
+            --sources "${{ inputs.sources || 'all' }}" --work-dir .work --upload
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plan
+          path: .work/plan-summary.json
+
+  clean:
+    needs: plan
+    if: always() && needs.preflight.outputs.r2_ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --no-cache-dir requests "rembg==2.0.88" "onnxruntime==1.32.0" pillow boto3
+      - name: Clean shard ${{ matrix.shard }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          python3 scripts/clean_covers_shard.py --shard "${{ matrix.shard }}" \
+            --plan-prefix "builds/${{ needs.preflight.outputs.run_id }}" \
+            --work-dir .work --workers 2 --upload
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean-${{ matrix.shard }}
+          path: .work/clean-*.json
+          if-no-files-found: warn
+
+  finalize:
+    needs: [preflight, fetch, plan, clean]
+    if: always() && needs.preflight.outputs.r2_ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 -m pip install --no-cache-dir requests boto3
+          npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          path: .work
+          pattern: plan
+          merge-multiple: true
+
+      - name: Decide mode
+        id: decide
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          try:
+              s = json.load(open('.work/plan-summary.json'))
+          except Exception:
+              print('degraded=true')
+              print('reason=no-plan')
+              raise SystemExit
+          src = s.get('sources') or {}
+          critical = [x for x in ('muzi', 'taizi') if src.get(x, {}).get('status') != 'fresh']
+          degraded = bool(critical) and os.environ.get('ALLOW_PARTIAL') != 'true'
+          print('degraded=' + ('true' if degraded else 'false'))
+          print('reason=' + (','.join(critical) if critical else ''))
+          PY
+        env:
+          ALLOW_PARTIAL: ${{ inputs.allow_partial && 'true' || 'false' }}
+
+      - name: Finalize catalog
+        if: steps.decide.outputs.degraded != 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: |
+          python3 scripts/finalize_catalog.py \
+            --plan-prefix "builds/${{ needs.preflight.outputs.run_id }}" \
+            --build-id "${{ needs.preflight.outputs.run_id }}" \
+            --asset-base "${{ secrets.R2_PUBLIC_BASE }}" --work-dir .work
+
+      - name: Gates
+        if: steps.decide.outputs.degraded != 'true'
+        run: |
+          python3 scripts/check_registry.py --check
+          python3 scripts/validate_catalog.py
+          python3 scripts/brand_report.py --check --check-site --json-out .work/brand-report.json
+          python3 scripts/brand_report.py --eval-placement3 data/placement3/placement.json --check
+
+      - name: Restore last good release
+        if: steps.decide.outputs.degraded == 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python3 scripts/release.py --restore || echo "no last-good release"
+
+      - name: Clean working files
+        if: steps.decide.outputs.degraded != 'true'
+        run: python3 scripts/finalize_catalog.py --clean-working
+
+      - name: Save release
+        if: steps.decide.outputs.degraded != 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python3 scripts/release.py --save --build-id "${{ needs.preflight.outputs.run_id }}"
+
+      - name: Build site
+        run: |
+          test -f public/catalog/manifest.json || { echo "::error::no catalog to deploy"; exit 1; }
+          npm run build
+
+      - name: Site budget
+        run: python3 scripts/check_site_budget.py --dist dist --forbid catalog/search-index.json --forbid-dir images
+
+      - name: Deploy
+        if: inputs.mode != 'dry-run'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ "${{ inputs.mode }}" = "production" ] || [ -z "${{ inputs.mode }}" ]; then
+            npx wrangler pages deploy dist --project-name weishang-store --commit-dirty=true
+          else
+            npx wrangler pages deploy dist --project-name weishang-store --branch preview-catalog --commit-dirty=true
+          fi
+
+      - name: Verify site
+        if: inputs.mode != 'dry-run'
+        run: |
+          if [ "${{ inputs.mode }}" = "preview" ]; then
+            BASE="https://preview-catalog.weishang-store.pages.dev"
+          else
+            BASE="https://weishang-store.pages.dev"
+          fi
+          python3 scripts/verify_site.py --base-url "$BASE" --check-proxy
+
+      - name: Fail degraded run
+        if: steps.decide.outputs.degraded == 'true'
+        run: |
+          echo "::error::critical source missing (${{ steps.decide.outputs.reason }}); kept last good catalog"
+          exit 1
+
+  alert:
+    needs: [preflight, fetch, plan, clean, finalize]
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Summary
+        run: |
+          echo "### Catalog sync failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- run: ${{ github.run_id }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- check fetch artifacts and preflight.json" >> "$GITHUB_STEP_SUMMARY"
+          echo "- cookie expiry is the usual cause for taizi/belts" >> "$GITHUB_STEP_SUMMARY"
