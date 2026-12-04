@@ -132,7 +132,7 @@ jobs:
           path: .work/plan-summary.json
 
   clean:
-    needs: plan
+    needs: [preflight, plan]
     if: always() && needs.preflight.outputs.r2_ok == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -191,22 +191,28 @@ jobs:
       - name: Decide mode
         id: decide
         run: |
+          ls -R .work | head -30 || true
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
+          import glob, json, os
           try:
-              s = json.load(open('.work/plan-summary.json'))
+              path = (glob.glob('.work/**/plan-summary.json', recursive=True) or ['.work/plan-summary.json'])[0]
+              s = json.load(open(path))
           except Exception:
               print('degraded=true')
               print('reason=no-plan')
               raise SystemExit
           src = s.get('sources') or {}
-          critical = [x for x in ('muzi', 'taizi') if src.get(x, {}).get('status') != 'fresh']
+          req = os.environ.get('INPUT_SOURCES') or 'all'
+          requested = set(src) if req == 'all' else {x.strip() for x in req.split(',') if x.strip()}
+          critical = [x for x in ('muzi', 'taizi')
+                      if x in requested and src.get(x, {}).get('status') != 'fresh']
           degraded = bool(critical) and os.environ.get('ALLOW_PARTIAL') != 'true'
           print('degraded=' + ('true' if degraded else 'false'))
           print('reason=' + (','.join(critical) if critical else ''))
           PY
         env:
           ALLOW_PARTIAL: ${{ inputs.allow_partial && 'true' || 'false' }}
+          INPUT_SOURCES: ${{ inputs.sources || 'all' }}
 
       - name: Finalize catalog
         if: steps.decide.outputs.degraded != 'true'

@@ -40,14 +40,25 @@ def tag_sections():
     return sec_of
 
 
+def fetch_ok(work_dir, source):
+    p = os.path.join(work_dir, f'fetch-{source}.json')
+    if not os.path.exists(p):
+        return None
+    try:
+        return bool(json.load(open(p, encoding='utf-8')).get('ok'))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def load_raw(work_dir, source, r2_enabled):
     base = os.path.join(work_dir, 'raw', source)
     items_path = os.path.join(base, 'items.json')
     tags_path = os.path.join(base, 'tags.json')
+    ok = fetch_ok(work_dir, source)
     if os.path.exists(items_path):
         items = json.load(open(items_path, encoding='utf-8'))
         tags = json.load(open(tags_path, encoding='utf-8')) if os.path.exists(tags_path) else []
-        return items, tags, 'fresh'
+        return items, tags, 'fresh' if ok is not False else 'last_good'
     if r2_enabled:
         from lib import r2
         key = f'raw/latest/{source}/items.json.gz'
@@ -55,7 +66,7 @@ def load_raw(work_dir, source, r2_enabled):
             items = r2.get_json_gz(key)
             tags_key = f'raw/latest/{source}/tags.json.gz'
             tags = r2.get_json_gz(tags_key) if r2.exists(tags_key) else []
-            return items, tags, 'last_good'
+            return items, tags, 'fresh' if ok else 'last_good'
     return [], [], 'missing'
 
 
