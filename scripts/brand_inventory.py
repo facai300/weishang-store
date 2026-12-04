@@ -46,7 +46,7 @@ TYPE_WORDS = {
     'sneakers', 'sneaker', 'sandal', 'slipper', 'accessories', 'accessory',
     'couple', 'high', 'sales', 'autumn', 'winter', 'spring', 'summer', 'in',
     'ss', 'aw', 'fw', 'ml', 'crew', 'freestyle', 'edp', 'edt', 'parfum', 'sSSS',
-    'xl', 'xxl', 'xxxl', '2xl', '3xl', '4xl', '5xl', 'm', 'l', 's',
+    'xl', 'xxl', 'xxxl', '2xl', '3xl', '4xl', '5xl', 'm', 'l', 's', 'cm', 'mm',
 }
 
 

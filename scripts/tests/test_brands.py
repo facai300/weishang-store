@@ -50,6 +50,14 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(self.reg.match_text('小香风外套')['brand'], 'Chanel')
         self.assertEqual(self.reg.match_text('双G扣腰带')['brand'], 'Gucci')
 
+    def test_ambiguous_code(self):
+        self.assertEqual(self.reg.match_text('早春p300 AJ 高端定制 牛仔裤')['brand'], 'Armani')
+        self.assertEqual(self.reg.match_text('AJ1 篮球鞋 乔丹')['brand'], 'Air Jordan')
+
+    def test_no_single_char_alias(self):
+        hit = self.reg.match_text('后领有绒 高领卫衣')
+        self.assertTrue(hit is None or hit['brand'] != 'The Whoo')
+
     def test_jeans_keep_brand(self):
         key, name, brand = clothing_type('秋冬P270 BC 弹力牛仔裤')
         self.assertEqual((key, brand), ('jeans', 'Brunello Cucinelli'))

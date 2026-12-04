@@ -178,8 +178,7 @@
     "montblanc": "Montblanc",
     "万宝龙": "Montblanc",
     "the whoo": "The Whoo",
-    "whoo": "The Whoo",
-    "后": "The Whoo"
+    "whoo": "The Whoo"
   },
   "brands": {
     "LV": {
@@ -1595,8 +1594,7 @@
       "display": "The Whoo",
       "aliases": [
         "the whoo",
-        "whoo",
-        "后"
+        "whoo"
       ],
       "codes": [],
       "sections": [

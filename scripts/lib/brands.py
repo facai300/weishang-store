@@ -152,11 +152,15 @@ class Registry:
                 out.append((self.code_map[up], tok))
             elif up in self.ambiguous:
                 spec = self.ambiguous[up]
-                ctx = ' '.join(spec.get('require_context') or []).lower()
-                if not ctx or ctx in text.lower():
-                    default = spec.get('default') or (spec.get('candidates') or [None])[0]
-                    if default:
-                        out.append((default, tok))
+                ctx = [c.lower() for c in (spec.get('require_context') or [])]
+                low = text.lower()
+                candidates = spec.get('candidates') or []
+                default = spec.get('default') or (candidates or [None])[0]
+                if ctx and any(c in low for c in ctx):
+                    # context overrides the default (AJ -> Air Jordan when "乔丹"/"air jordan")
+                    default = next((c for c in candidates if c.lower() in low), candidates[-1] if candidates else default)
+                if default:
+                    out.append((default, tok))
         return out
 
     def match_tag(self, tag_name):
