@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.brands import load_registry  # noqa: E402
-from lib.classify import clothing_type, brand_evidence, is_belt_product  # noqa: E402
+from lib.classify import clothing_type, brand_evidence, is_belt_product, TYPE_LEAF  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAG_GROUPS = os.path.join(ROOT, 'data', 'tag_groups.json')
@@ -34,6 +34,7 @@ def tag_sections():
     groups = json.load(open(TAG_GROUPS, encoding='utf-8'))
     cfg = json.load(open(os.path.join(ROOT, 'data', 'sections.json'), encoding='utf-8'))
     merge = cfg['merge']
+    overrides = {int(k): v for k, v in (cfg.get('tag_overrides') or {}).items()}
     priority = {sid: i for i, sid in enumerate(
         ['bags', 'watches', 'belts', 'accessories', 'sneakers', 'clothing'])}
     sec_of = {}
@@ -43,6 +44,8 @@ def tag_sections():
             old = sec_of.get(tid)
             if old is None or priority.get(sid, 99) < priority.get(old, 99):
                 sec_of[tid] = sid
+    for tid, sid in overrides.items():
+        sec_of[tid] = sid
     return sec_of
 
 
@@ -118,18 +121,33 @@ def main():
             if sid == 'muzi':
                 tids = it.get('tagIds') or ([it['tagId']] if it.get('tagId') else [])
                 seen_leaf = set()
+                women_tag = False
                 for tid in tids:
                     secid = tag_sec.get(tid)
                     if not secid:
                         continue
                     tname = (tag_meta.get(tid) or {}).get('tagName') or ''
-                    lid = f'{secid}-{slug(tname)}'
+                    leaf_name = tname
+                    if tname == "Ladies' wear女装":
+                        women_tag = True
+                        c = clothing_type(title, source='muzi', section='clothing')
+                        if not c:
+                            continue
+                        key = c[0]
+                        if key == 'pants':
+                            leaf_name = 'Suit trousers西裤' if '西裤' in title else TYPE_LEAF['pants']
+                        else:
+                            leaf_name = TYPE_LEAF.get(key) or ''
+                        if not leaf_name:
+                            continue
+                        secid = 'clothing'
+                    lid = f'{secid}-{slug(leaf_name)}'
                     if lid in seen_leaf:
                         continue
                     seen_leaf.add(lid)
-                    members.append((lid, tname, secid))
+                    members.append((lid, leaf_name, secid))
                 if not members:
-                    dropped['no_tag_section'] += 1
+                    dropped['women_untyped' if women_tag else 'no_tag_section'] += 1
                     continue
                 brand, rule = '', ''
                 for tid in tids:

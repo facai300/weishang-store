@@ -1,12 +1,37 @@
 {
-  "order": ["clothing", "sneakers", "bags", "watches", "belts", "accessories"],
+  "order": [
+    "clothing",
+    "sneakers",
+    "bags",
+    "watches",
+    "belts",
+    "accessories"
+  ],
   "sections": {
-    "clothing": {"name": "Clothing", "nameCn": "服饰"},
-    "sneakers": {"name": "Sneakers", "nameCn": "运动鞋"},
-    "bags": {"name": "Bags", "nameCn": "包袋"},
-    "watches": {"name": "Watches", "nameCn": "腕表"},
-    "belts": {"name": "Belts", "nameCn": "腰带"},
-    "accessories": {"name": "Accessories", "nameCn": "配饰"}
+    "clothing": {
+      "name": "Clothing",
+      "nameCn": "服饰"
+    },
+    "sneakers": {
+      "name": "Footwear",
+      "nameCn": "鞋履"
+    },
+    "bags": {
+      "name": "Bags",
+      "nameCn": "包袋"
+    },
+    "watches": {
+      "name": "Watches",
+      "nameCn": "腕表"
+    },
+    "belts": {
+      "name": "Belts",
+      "nameCn": "腰带"
+    },
+    "accessories": {
+      "name": "Accessories",
+      "nameCn": "配饰"
+    }
   },
   "merge": {
     "down-jacket": "clothing",
@@ -19,5 +44,15 @@
     "watches": "watches",
     "belts": "belts",
     "accessories": "accessories"
+  },
+  "tag_overrides": {
+    "93165705": "sneakers",
+    "93165702": "sneakers",
+    "93165661": "sneakers",
+    "93165660": "sneakers",
+    "93165659": "sneakers",
+    "93165658": "sneakers",
+    "93165664": "bags",
+    "93165596": "accessories"
   }
 }
