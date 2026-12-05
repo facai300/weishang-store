@@ -37,11 +37,13 @@
       "album": "_dNJtGBxRzC-d97Uukn2ypWcfYAuDeCnoTruDQQg",
       "mode": "proxy",
       "classify": "tags",
-      "targetSection": "",
+      "targetSection": "bags",
       "enabled": true,
       "scheduled": false,
       "dedupe": true,
-      "expectedCount": 0
+      "expectedCount": 0,
+      "tagFetch": true,
+      "defaultBrand": "Hermes"
     }
   ]
 }

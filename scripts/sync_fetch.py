@@ -138,6 +138,87 @@ def proxy_tags(src, args):
         return []
 
 
+def fetch_proxy_tags(src, args, state):
+    """Per-tag fetch for proxy albums whose tags identify each product."""
+    import requests
+    proxy = args.proxy_url or src.get('proxy') or PROXY
+    album = src['album']
+    s = requests.Session()
+    s.headers.update({'User-Agent': UA})
+    tags = proxy_tags(src, args)
+    items, seen = {}, set()
+    if args.resume:
+        for it in _load_partial(src, args):
+            items[it['id']] = it
+            seen.add(it['id'])
+    cursors = state.get('cursors') or {}
+    done = set(state.get('done') or [])
+    for idx, t in enumerate(tags):
+        tid = t['tagId']
+        if tid in done:
+            continue
+        ts = cursors.get(str(tid), '')
+        pages = 0
+        while pages < args.max_pages_per_tag:
+            u = (f'{proxy}?album={album}&op=tag_items&tag={tid}'
+                 f'&ts={urllib.parse.quote(str(ts))}')
+            last_err = None
+            for attempt in range(args.retries):
+                try:
+                    r = s.get(u, timeout=args.timeout)
+                    if r.status_code in (429, 500, 502, 503, 504):
+                        raise RuntimeError(f'HTTP {r.status_code}')
+                    j = r.json()
+                    break
+                except Exception as e:  # noqa: BLE001
+                    last_err = e
+                    time.sleep(2 ** attempt)
+            else:
+                raise RuntimeError(f'tag_items {tid}: {last_err}')
+            res = _check(j, f'tag_items {tid}')
+            page = res.get('items') or []
+            fresh = 0
+            for it in page:
+                gid = it.get('goods_id')
+                if not gid:
+                    continue
+                rec = items.get(gid)
+                if rec is None:
+                    items[gid] = {
+                        'id': gid,
+                        'title': (it.get('title') or '').replace('\n', ' ').strip(),
+                        'imgs': it.get('imgs') or it.get('imgsSrc') or [],
+                        'ts': it.get('time_stamp') or it.get('update_time') or 0,
+                        'tagId': tid,
+                        'tagIds': [tid],
+                    }
+                    fresh += 1
+                elif tid not in rec.get('tagIds', []):
+                    rec.setdefault('tagIds', [rec.get('tagId')]).append(tid)
+                    fresh += 1
+            pages += 1
+            pg = res.get('pagination') or {}
+            nxt = pg.get('pageTimestamp')
+            if not pg.get('isLoadMore') or not fresh or not nxt or str(nxt) == str(ts):
+                break
+            ts = nxt
+            if pages % 20 == 0 and args.upload:
+                cursors[str(tid)] = ts
+                state.update({'cursors': cursors, 'done': sorted(done), 'tagIndex': idx,
+                              'fetched': len(items), 'updatedAt': int(time.time())})
+                _save_state(src, args, state, items)
+            time.sleep(args.sleep)
+        cursors[str(tid)] = ''
+        done.add(tid)
+        state.update({'cursors': cursors, 'done': sorted(done), 'tagIndex': idx,
+                      'fetched': len(items), 'updatedAt': int(time.time())})
+        print(f'  tag {idx + 1}/{len(tags)} {t.get("tagName")} fetched={len(items)} pages={pages}', flush=True)
+        if args.upload:
+            _save_state(src, args, state, items)
+    print(f'  tags={len(tags)} fetched={len(items)}', flush=True)
+    return items, tags
+
+
 def fetch_proxy(src, args, state):
     import requests
     proxy = args.proxy_url or src.get('proxy') or PROXY
@@ -294,6 +375,8 @@ def main():
     try:
         if src['mode'] == 'public':
             items, tags = fetch_muzi(src, args, state)
+        elif src.get('tagFetch'):
+            items, tags = fetch_proxy_tags(src, args, state)
         else:
             items, tags = fetch_proxy(src, args, state)
     except Exception as e:  # noqa: BLE001

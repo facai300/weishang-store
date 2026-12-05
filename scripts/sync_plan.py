@@ -217,6 +217,8 @@ def main():
                 ev = brand_evidence(title, source=sid, section=target) or {}
                 brand, rule = ev.get('brand', ''), ev.get('rule', '')
                 typ = key
+            if not brand and src.get('defaultBrand'):
+                brand, rule = src['defaultBrand'], 'source_default'
             if iid in items:
                 if not items[iid]['brand'] and brand:
                     items[iid]['brand'] = brand
