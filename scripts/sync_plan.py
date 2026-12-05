@@ -32,11 +32,13 @@ def src_hash(url):
 
 def tag_sections():
     groups = json.load(open(TAG_GROUPS, encoding='utf-8'))
+    cfg = json.load(open(os.path.join(ROOT, 'data', 'sections.json'), encoding='utf-8'))
+    merge = cfg['merge']
     sec_of = {}
-    name = {}
     for s in groups['sections']:
+        sid = merge.get(s['id'], s['id'])
         for tid in s['tags']:
-            sec_of[tid] = {'id': s['id'], 'name': s['name']}
+            sec_of[tid] = sid
     return sec_of
 
 
@@ -84,7 +86,9 @@ def main():
     src_cfg = {s['id']: s for s in json.load(open(SOURCES, encoding='utf-8'))['sources']}
     wanted = list(src_cfg) if args.sources == 'all' else [x for x in args.sources.split(',') if x]
     r2_enabled = bool(os.environ.get('R2_BUCKET'))
-    sec_of = tag_sections()
+    tag_sec = tag_sections()
+    sections_cfg = json.load(open(os.path.join(ROOT, 'data', 'sections.json'), encoding='utf-8'))
+    sec_names = sections_cfg['sections']
     reg = load_registry()
 
     items = {}
@@ -106,22 +110,34 @@ def main():
             if not iid or not imgs:
                 dropped['no_image'] += 1
                 continue
+            members = []
             if sid == 'muzi':
-                tid = it.get('tagId')
-                sec = sec_of.get(tid)
-                if not sec:
+                tids = it.get('tagIds') or ([it['tagId']] if it.get('tagId') else [])
+                seen_leaf = set()
+                for tid in tids:
+                    secid = tag_sec.get(tid)
+                    if not secid:
+                        continue
+                    tname = (tag_meta.get(tid) or {}).get('tagName') or ''
+                    lid = f'{secid}-{slug(tname)}'
+                    if lid in seen_leaf:
+                        continue
+                    seen_leaf.add(lid)
+                    members.append((lid, tname, secid))
+                if not members:
                     dropped['no_tag_section'] += 1
                     continue
-                tname = (tag_meta.get(tid) or {}).get('tagName') or ''
-                leaf_name = tname
-                leaf_id = f"{sec['id']}-{slug(tname)}"
-                hit = reg.match_tag(tname) or {}
-                brand, rule = hit.get('brand', ''), hit.get('rule', '')
+                brand, rule = '', ''
+                for tid in tids:
+                    tname = (tag_meta.get(tid) or {}).get('tagName') or ''
+                    hit = reg.match_tag(tname) or {}
+                    if hit.get('brand'):
+                        brand, rule = hit['brand'], hit.get('rule', '')
+                        break
                 if not brand:
-                    ev = brand_evidence(title, source='muzi', section=sec['id']) or {}
+                    ev = brand_evidence(title, source='muzi', section=members[0][2]) or {}
                     if ev.get('tier', 0) >= 65:
                         brand, rule = ev['brand'], ev.get('rule', '')
-                section, section_name = sec['id'], sec['name']
                 typ = ''
             elif sid == 'taizi':
                 c = clothing_type(title, source='taizi', section='clothing')
@@ -129,9 +145,7 @@ def main():
                     dropped['no_type'] += 1
                     continue
                 key, name, _ = c
-                leaf_name = name
-                leaf_id = f'clothing-{key}'
-                section, section_name = 'clothing', 'Clothing'
+                members = [(f'clothing-{key}', name, 'clothing')]
                 ev = brand_evidence(title, source='taizi', section='clothing') or {}
                 brand, rule = ev.get('brand', ''), ev.get('rule', '')
                 typ = key
@@ -142,25 +156,26 @@ def main():
                 ev = brand_evidence(title, source='belts', section='belts') or {}
                 brand, rule = ev.get('brand', ''), ev.get('rule', '')
                 leaf_name = brand or 'Other'
-                leaf_id = f'belts-{slug(leaf_name)}'
-                section, section_name = 'belts', 'Belts'
+                members = [(f'belts-{slug(leaf_name)}', leaf_name, 'belts')]
                 typ = 'belt'
+            if iid in items:
+                if not items[iid]['brand'] and brand:
+                    items[iid]['brand'] = brand
+                continue
+            primary = members[0]
             rec = {
                 'id': iid, 'title': title, 'ts': it.get('ts') or 0,
                 'image': imgs[0], 'images': imgs, 'srcHash': src_hash(imgs[0]),
                 'brand': brand, 'brandRule': rule, 'type': typ,
-                'section': section, 'sectionName': section_name,
-                'leaf': leaf_id, 'leafName': leaf_name, 'source': src['name'],
+                'section': primary[2], 'sectionName': sec_names.get(primary[2], {}).get('name', primary[2]),
+                'leaf': primary[0], 'leafName': primary[1],
+                'leaves': [m[0] for m in members], 'source': src['name'],
             }
-            if iid in items:
-                # keep the first source, but let a missing brand be filled
-                if not items[iid]['brand'] and brand:
-                    items[iid]['brand'] = brand
-                continue
             items[iid] = rec
-            leaves[leaf_id]['section'] = section
-            leaves[leaf_id]['name'] = leaf_name
-            leaves[leaf_id]['items'].append(iid)
+            for lid, leaf_name, secid in members:
+                leaves[lid]['section'] = secid
+                leaves[lid]['name'] = leaf_name
+                leaves[lid]['items'].append(iid)
 
     capped = []
     for leaf_id, meta in leaves.items():
@@ -168,15 +183,21 @@ def main():
         ids.sort(key=lambda i: (-(items[i]['ts'] or 0), -len(items[i]['images']), str(i)))
         if len(ids) > args.cap:
             capped.append((leaf_id, len(ids)))
-            drop = ids[args.cap:]
-            for i in drop:
-                items.pop(i, None)
-            meta['items'] = ids[:args.cap]
+        meta['items'] = ids[:args.cap]
 
-    live = set()
-    for meta in leaves.values():
-        live.update(meta['items'])
-    items = {k: v for k, v in items.items() if k in live}
+    live_leaves = {lid for lid, meta in leaves.items() if meta['items']}
+    for iid in list(items):
+        kept = [l for l in items[iid]['leaves'] if l in live_leaves]
+        if not kept:
+            items.pop(iid)
+            continue
+        items[iid]['leaves'] = kept
+        primary = kept[0]
+        items[iid]['leaf'] = primary
+        items[iid]['leafName'] = leaves[primary]['name']
+        items[iid]['section'] = leaves[primary]['section']
+        items[iid]['sectionName'] = sec_names.get(leaves[primary]['section'], {}).get('name', leaves[primary]['section'])
+    leaves = {lid: m for lid, m in leaves.items() if m['items']}
 
     plan = {
         'runId': args.run_id,
@@ -185,6 +206,7 @@ def main():
         'leaves': [{'id': lid, 'section': m['section'], 'name': m['name'],
                     'count': len(m['items'])} for lid, m in sorted(leaves.items()) if m['items']],
         'capped': capped,
+        'sectionsMeta': sections_cfg,
         'dropped': dict(dropped),
     }
     out_dir = os.path.join(args.work_dir, 'plan')

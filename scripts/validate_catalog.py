@@ -55,7 +55,7 @@ def main():
 
     dup_items = sum(1 for v in item_locations.values() if v > 1)
     if dup_items:
-        warnings.append(f"items appearing in multiple leaves: {dup_items}")
+        warnings.append(f"items with multiple leaf memberships (expected for multi-tag items): {dup_items}")
     if missing_clean:
         warnings.append(f"items without cleanImage: {missing_clean}")
 

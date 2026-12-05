@@ -73,15 +73,21 @@ def fetch_muzi(src, args, state):
             fresh = 0
             for it in page:
                 gid = it.get('goods_id')
-                if gid and gid not in seen:
-                    seen.add(gid)
+                if not gid:
+                    continue
+                rec = items.get(gid)
+                if rec is None:
                     items[gid] = {
                         'id': gid,
                         'title': (it.get('title') or '').replace('\n', ' ').strip(),
                         'imgs': it.get('imgs') or it.get('imgsSrc') or [],
                         'ts': it.get('time_stamp') or it.get('update_time') or 0,
                         'tagId': tid,
+                        'tagIds': [tid],
                     }
+                    fresh += 1
+                elif tid not in rec.get('tagIds', []):
+                    rec.setdefault('tagIds', [rec.get('tagId')]).append(tid)
                     fresh += 1
             pages += 1
             pg = res.get('pagination') or {}

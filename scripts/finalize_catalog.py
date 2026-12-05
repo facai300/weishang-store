@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 from collections import Counter, defaultdict
@@ -132,20 +133,26 @@ def main():
                           f, ensure_ascii=False, separators=(',', ':'))
             chunks.append(f'catalog/leaves/{fname}')
         brands = Counter(x.get('brand') for x in members if x.get('brand'))
+        cover = pick_cover(members)
         leaves_by_section[leaf['section']].append({
             'id': leaf['id'], 'name': leaf['name'], 'count': len(members),
-            'cover': members[0]['image'] if members else '',
-            'coverClean': members[0].get('cleanImage', '') if members else '',
+            'cover': cover['image'] if cover else '',
+            'coverClean': cover.get('cleanImage', '') if cover else '',
             'chunks': chunks,
             'brands': [{'name': k, 'count': v} for k, v in brands.most_common()],
         })
 
+    meta_cfg = plan.get('sectionsMeta') or {}
+    order = meta_cfg.get('order') or SECTION_ORDER
+    name_cfg = meta_cfg.get('sections') or {}
     sections = []
-    for sid in sorted(leaves_by_section, key=lambda s: SECTION_ORDER.index(s) if s in SECTION_ORDER else 99):
+    for sid in sorted(leaves_by_section, key=lambda s: order.index(s) if s in order else 99):
         ls = leaves_by_section[sid]
         if sid != 'clothing':
             ls.sort(key=lambda x: -x['count'])
-        sections.append({'id': sid, 'name': SECTION_NAMES.get(sid, sid.title()), 'leaves': ls})
+        display = (name_cfg.get(sid) or {}).get('name') or SECTION_NAMES.get(sid, sid.title())
+        sections.append({'id': sid, 'name': display,
+                         'nameCn': (name_cfg.get(sid) or {}).get('nameCn', ''), 'leaves': ls})
 
     total = len(by_id)
     sources = Counter(it.get('source') or 'unknown' for it in by_id.values())
@@ -201,15 +208,31 @@ def main():
     return 0
 
 
+BAD_COVER = re.compile(r'尺码|码数|尺寸表|表格|下单|组合图|实拍|列表|对照')
+
+
+def pick_cover(members):
+    for m in members:
+        if m.get('cleanImage') and not BAD_COVER.search(m.get('title') or ''):
+            return m
+    for m in members:
+        if m.get('cleanImage'):
+            return m
+    return members[0] if members else None
+
+
 def leaf_ids(plan, leaf_id):
-    """Plan items grouped by leaf id (linear scan per leaf is fine at plan size)."""
-    cache = plan.setdefault('_leaf_index', None)
+    """Plan items grouped by every leaf they belong to."""
+    cache = plan.get('_leaf_index')
     if cache is None:
         idx = defaultdict(list)
         for it in plan['items']:
-            idx[it['leaf']].append(it['id'])
-        plan['_leaf_index'] = dict(idx)
-    return plan['_leaf_index'].get(leaf_id, [])
+            for lid in (it.get('leaves') or [it.get('leaf')]):
+                if lid:
+                    idx[lid].append(it['id'])
+        cache = dict(idx)
+        plan['_leaf_index'] = cache
+    return cache.get(leaf_id, [])
 
 
 def write_shards(items, build_id, asset_base, r2_enabled, work_dir):

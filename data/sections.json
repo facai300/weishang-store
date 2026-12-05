@@ -1,0 +1,23 @@
+{
+  "order": ["clothing", "sneakers", "bags", "watches", "belts", "accessories"],
+  "sections": {
+    "clothing": {"name": "Clothing", "nameCn": "服饰"},
+    "sneakers": {"name": "Sneakers", "nameCn": "运动鞋"},
+    "bags": {"name": "Bags", "nameCn": "包袋"},
+    "watches": {"name": "Watches", "nameCn": "腕表"},
+    "belts": {"name": "Belts", "nameCn": "腰带"},
+    "accessories": {"name": "Accessories", "nameCn": "配饰"}
+  },
+  "merge": {
+    "down-jacket": "clothing",
+    "clothing": "clothing",
+    "women": "clothing",
+    "men": "clothing",
+    "sneakers": "sneakers",
+    "niche-sneakers": "sneakers",
+    "bags": "bags",
+    "watches": "watches",
+    "belts": "belts",
+    "accessories": "accessories"
+  }
+}
