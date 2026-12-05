@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.brands import load_registry  # noqa: E402
+from lib import glm as glm_mod  # noqa: E402
 from lib.classify import clothing_type, brand_evidence, is_belt_product, is_non_product, TYPE_LEAF  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -187,12 +188,20 @@ def main():
     tag_sec = tag_sections()
     sections_cfg = json.load(open(os.path.join(ROOT, 'data', 'sections.json'), encoding='utf-8'))
     sec_names = sections_cfg['sections']
+    leaf_remap = {str(k): v for k, v in (sections_cfg.get('tag_leaf_remap') or {}).items()}
+    vision_cfg = glm_mod.config()
+    vision_tags = {str(x) for x in (vision_cfg.get('targetTags') or [])}
+    vision_on = glm_mod.enabled() and bool(vision_cfg.get('enabled', True))
+    if not vision_on:
+        print('  VISION skipped (disabled or ZHIPU_API_KEY missing)', flush=True)
     reg = load_registry()
 
     items = {}
     leaves = defaultdict(lambda: {'section': '', 'name': '', 'items': []})
     source_status = {}
     dropped = Counter()
+    vision_moved = 0
+    vision_brand = 0
 
     for sid in wanted:
         src = src_cfg[sid]
@@ -211,6 +220,7 @@ def main():
             raw = dedupe_images(raw, dropped)
             source_status[sid]['count'] = len(raw)
         seen_dup = {}
+        pending_tags = []
         for it in raw:
             iid = it.get('id')
             title = it.get('title') or ''
@@ -243,43 +253,10 @@ def main():
                                         section=src.get('targetSection') or 'clothing') or {}
                     if ev.get('tier', 0) >= 65:
                         brand, rule = ev['brand'], ev.get('rule', '')
-                if not brand and src.get('defaultBrand'):
-                    brand, rule = src['defaultBrand'], 'source_default'
-                seen_leaf = set()
-                women_tag = False
-                if src.get('leafBy') == 'brand':
-                    leaf_name = brand or 'Other'
-                    secid = src.get('targetSection') or 'bags'
-                    members = [(f'{secid}-{slug(leaf_name)}', leaf_name, secid)]
-                else:
-                    for tid in tids:
-                        secid = src_sec.get(tid)
-                        if not secid:
-                            continue
-                        tname = (tag_meta.get(tid) or {}).get('tagName') or ''
-                        leaf_name = tname
-                        if tname == "Ladies' wear女装":
-                            women_tag = True
-                            c = clothing_type(title, source=sid, section='clothing')
-                            if not c:
-                                continue
-                            key = c[0]
-                            if key == 'pants':
-                                leaf_name = 'Suit trousers西裤' if '西裤' in title else TYPE_LEAF['pants']
-                            else:
-                                leaf_name = TYPE_LEAF.get(key) or ''
-                            if not leaf_name:
-                                continue
-                            secid = 'clothing'
-                        lid = f'{secid}-{slug(leaf_name)}'
-                        if lid in seen_leaf:
-                            continue
-                        seen_leaf.add(lid)
-                        members.append((lid, leaf_name, secid))
-                if not members:
-                    dropped['women_untyped' if women_tag else 'no_tag_section'] += 1
-                    continue
-                typ = ''
+                pending_tags.append({'iid': iid, 'title': title, 'imgs': imgs,
+                                     'ts': it.get('ts') or 0, 'tids': tids,
+                                     'brand': brand, 'rule': rule})
+                continue
             elif (src.get('targetSection') or 'clothing') == 'belts':
                 if not is_belt_product(title):
                     dropped['no_belt'] += 1
@@ -311,6 +288,105 @@ def main():
                 'id': iid, 'title': title, 'ts': it.get('ts') or 0,
                 'image': imgs[0], 'images': imgs, 'srcHash': src_hash(imgs[0]),
                 'brand': brand, 'brandRule': rule, 'type': typ,
+                'section': primary[2], 'sectionName': sec_names.get(primary[2], {}).get('name', primary[2]),
+                'leaf': primary[0], 'leafName': primary[1],
+                'leaves': [m[0] for m in members], 'source': src['name'],
+            }
+            items[iid] = rec
+            for lid, leaf_name, secid in members:
+                leaves[lid]['section'] = secid
+                leaves[lid]['name'] = leaf_name
+                leaves[lid]['items'].append(iid)
+
+        # Vision pass: GLM judges type + brand for catch-all leaves and for
+        # items whose brand the text could not settle. Tag brand always wins.
+        vis = {}
+        if pending_tags and vision_on:
+            need = []
+            for p in pending_tags:
+                covered = any(str(t) in vision_tags for t in p['tids'])
+                if covered or not p['brand']:
+                    need.append((0 if covered else 1, p))
+            need.sort(key=lambda x: x[0])
+            jobs = [(p['iid'], p['imgs'][0], p['title'])
+                    for _, p in need[:vision_cfg.get('maxCallsPerRun', 3000)]]
+            if jobs:
+                print(f'  VISION {sid}: {len(jobs)} items of {len(need)} candidates', flush=True)
+                vis = glm_mod.classify_many(jobs)
+        for p in pending_tags:
+            iid, title, imgs = p['iid'], p['title'], p['imgs']
+            brand, rule = p['brand'], p['rule']
+            v = vis.get(iid) or {}
+            try:
+                conf = float(v.get('confidence') or 0)
+            except (TypeError, ValueError):
+                conf = 0.0
+            vtype = v.get('type') if conf >= vision_cfg.get('minTypeConfidence', 0.7) else ''
+            if (not brand) and v.get('brand') and conf >= vision_cfg.get('minBrandConfidence', 0.8):
+                canon = reg.canonical(v['brand'])
+                if canon and reg.status(canon) == 'active':
+                    brand, rule = canon, 'glm'
+                    vision_brand += 1
+            if not brand and src.get('defaultBrand'):
+                brand, rule = src['defaultBrand'], 'source_default'
+            seen_leaf = set()
+            members = []
+            women_tag = False
+            moved = False
+            if src.get('leafBy') == 'brand':
+                leaf_name = brand or 'Other'
+                secid = src.get('targetSection') or 'bags'
+                members = [(f'{secid}-{slug(leaf_name)}', leaf_name, secid)]
+            else:
+                for tid in p['tids']:
+                    secid = src_sec.get(tid)
+                    if not secid:
+                        continue
+                    tname = (tag_meta.get(tid) or {}).get('tagName') or ''
+                    leaf_name = leaf_remap.get(str(tid), tname)
+                    if vtype and vtype != 'other' and str(tid) in vision_tags:
+                        keep = (vtype == 'down' or
+                                (vtype == 'vest' and ('羽绒' in title or '棉' in title)))
+                        if not keep and vtype in TYPE_LEAF:
+                            newname = TYPE_LEAF[vtype]
+                            if vtype == 'pants':
+                                newname = ('Suit trousers西裤' if '西裤' in title
+                                           else TYPE_LEAF['pants'])
+                            if newname != leaf_name:
+                                moved = True
+                            leaf_name = newname
+                    if tname == "Ladies' wear女装":
+                        women_tag = True
+                        c = clothing_type(title, source=sid, section='clothing')
+                        if not c:
+                            continue
+                        key = c[0]
+                        if key == 'pants':
+                            leaf_name = 'Suit trousers西裤' if '西裤' in title else TYPE_LEAF['pants']
+                        else:
+                            leaf_name = TYPE_LEAF.get(key) or ''
+                        if not leaf_name:
+                            continue
+                        secid = 'clothing'
+                    lid = f'{secid}-{slug(leaf_name)}'
+                    if lid in seen_leaf:
+                        continue
+                    seen_leaf.add(lid)
+                    members.append((lid, leaf_name, secid))
+            if not members:
+                dropped['women_untyped' if women_tag else 'no_tag_section'] += 1
+                continue
+            if moved:
+                vision_moved += 1
+            if iid in items:
+                if not items[iid]['brand'] and brand:
+                    items[iid]['brand'] = brand
+                continue
+            primary = members[0]
+            rec = {
+                'id': iid, 'title': title, 'ts': p['ts'],
+                'image': imgs[0], 'images': imgs, 'srcHash': src_hash(imgs[0]),
+                'brand': brand, 'brandRule': rule, 'type': '',
                 'section': primary[2], 'sectionName': sec_names.get(primary[2], {}).get('name', primary[2]),
                 'leaf': primary[0], 'leafName': primary[1],
                 'leaves': [m[0] for m in members], 'source': src['name'],
@@ -412,6 +488,8 @@ def main():
         'runId': args.run_id, 'items': len(plan['items']), 'leaves': len(plan['leaves']),
         'sources': source_status, 'dropped': dict(dropped), 'capped': capped,
         'needClean': len(todo), 'cleanMaped': len(todo) != len(plan['items']),
+        'vision': {'enabled': vision_on, 'moved': vision_moved,
+                   'brandFilled': vision_brand, **glm_mod.stats()},
         'degraded': any(v['status'] != 'fresh' for v in source_status.values()),
     }
     with open(os.path.join(args.work_dir, 'plan-summary.json'), 'w', encoding='utf-8') as f:

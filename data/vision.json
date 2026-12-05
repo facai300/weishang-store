@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "model": "glm-4.6v-flash",
+  "fallbacks": ["glm-4.1v-thinking-flash", "glm-4v-flash"],
+  "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+  "concurrency": 5,
+  "minTypeConfidence": 0.7,
+  "minBrandConfidence": 0.8,
+  "maxCallsPerRun": 3000,
+  "cachePrefix": "vision/v1",
+  "promptVersion": "v1",
+  "targetTags": ["93165617", "93166427", "93165943"]
+}
