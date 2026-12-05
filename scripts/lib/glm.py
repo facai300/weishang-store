@@ -62,23 +62,39 @@ def _prompt():
             '标题（可能为空，仅作辅助）：')
 
 
+def _norm_url(url):
+    return re.sub(r'!320x320r|!\d+x\d+r', '!1080x1080r', url or '')
+
+
+def _hashes(image_url):
+    ver = config().get('promptVersion', 'v1')
+    out = []
+    for u in (image_url, _norm_url(image_url)):
+        h = hashlib.sha1((u + '|' + ver).encode()).hexdigest()
+        if h not in out:
+            out.append(h)
+    return out
+
+
 def _cache_key(image_url):
-    h = hashlib.sha1((image_url + '|' + config().get('promptVersion', 'v1')).encode()).hexdigest()
+    h = _hashes(image_url)[-1]
     return h, f"{config().get('cachePrefix', 'vision/v1')}/{h[:2]}/{h}.json.gz"
 
 
 def _cache_get(image_url):
-    h, key = _cache_key(image_url)
-    if h in _mem_cache:
-        return _mem_cache[h]
-    try:
-        from . import r2
-        if r2.r2_enabled() and r2.exists(key):
-            val = r2.get_json_gz(key)
-            _mem_cache[h] = val
-            return val
-    except Exception:  # noqa: BLE001
-        pass
+    from . import r2
+    cache_prefix = config().get('cachePrefix', 'vision/v1')
+    for h in _hashes(image_url):
+        if h in _mem_cache:
+            return _mem_cache[h]
+        key = f'{cache_prefix}/{h[:2]}/{h}.json.gz'
+        try:
+            if r2.r2_enabled() and r2.exists(key):
+                val = r2.get_json_gz(key)
+                _mem_cache[h] = val
+                return val
+        except Exception:  # noqa: BLE001
+            pass
     return None
 
 
@@ -138,12 +154,21 @@ def _post(model, image_url, title, session, base64_fallback=False):
         typ = 'other'
     sec = str(out.get('section') or '').strip().lower()
     if sec not in SECTIONS:
-        sec = ''
+        for pat, name in (('shoe|footwear', 'footwear'), ('bag', 'bags'),
+                          ('watch', 'watches'), ('belt', 'belts'),
+                          ('accessor', 'accessories'),
+                          ('cloth|apparel|garment|wear', 'clothing')):
+            if re.search(pat, sec):
+                sec = name
+                break
+        else:
+            sec = ''
     try:
         conf = float(out.get('confidence') or 0)
     except (TypeError, ValueError):
         conf = 0.0
     return {'section': sec, 'type': typ, 'brand': str(out.get('brand') or '').strip(),
+            'image': image_url,
             'confidence': max(0.0, min(1.0, conf)),
             'evidence': str(out.get('evidence') or '')[:200]}
 

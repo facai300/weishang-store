@@ -62,6 +62,10 @@ def main():
         except Exception:  # noqa: BLE001
             continue
         item = by_hash.get(h)
+        if not item and val.get('image'):
+            ih = hashlib.sha1((vision_candidates._hd(val['image']) + '|' +
+                               cfg.get('promptVersion', 'v1')).encode()).hexdigest()
+            item = by_hash.get(ih)
         stats['n'] += 1
         stats['sections'][val.get('section') or '-'] = stats['sections'].get(
             val.get('section') or '-', 0) + 1
