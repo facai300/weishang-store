@@ -17,6 +17,11 @@ from .classify import brand_evidence, is_non_product
 PUBLISHED_KEY = 'catalog/published-ids/{source}.json.gz'
 
 
+def _hd(url):
+    """Same normalisation the plan uses, so the cache key matches."""
+    return re.sub(r'!320x320r|!\d+x\d+r', '!1080x1080r', url or '')
+
+
 def load_published(source):
     """Ids of the live catalog, or None before it has ever been recorded.
 
@@ -132,5 +137,5 @@ def select(work_dir, source, src, vision_cfg, tag_sec, section_from_name, shard=
         if shard is not None and shard_of(iid, shards) != shard:
             continue
         out.append({'id': iid, 'title': it.get('title') or '',
-                    'image': (it.get('imgs') or [''])[0], 'reason': reason})
+                    'image': _hd((it.get('imgs') or [''])[0]), 'reason': reason})
     return out, counts
