@@ -18,6 +18,10 @@ on:
       simulate_failure:
         description: 'source id to simulate a fetch failure (or empty)'
         default: ''
+      skip_fetch:
+        description: 'rebuild from the last good raw snapshot (no fetch)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -82,7 +86,7 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install --no-cache-dir requests boto3
       - name: Fetch ${{ matrix.source }}
-        if: inputs.sources == '' || inputs.sources == 'all' || contains(inputs.sources, matrix.source)
+        if: inputs.skip_fetch != true && (inputs.sources == '' || inputs.sources == 'all' || contains(inputs.sources, matrix.source))
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -95,7 +99,7 @@ jobs:
             --resume --upload \
             --simulate-failure "${{ inputs.simulate_failure }}" || echo "fetch_exit=$?"
       - uses: actions/upload-artifact@v4
-        if: always() && (inputs.sources == '' || inputs.sources == 'all' || contains(inputs.sources, matrix.source))
+        if: always() && inputs.skip_fetch != true && (inputs.sources == '' || inputs.sources == 'all' || contains(inputs.sources, matrix.source))
         with:
           name: fetch-${{ matrix.source }}
           include-hidden-files: true
@@ -209,7 +213,7 @@ jobs:
           src = s.get('sources') or {}
           req = os.environ.get('INPUT_SOURCES') or 'all'
           requested = set(src) if req == 'all' else {x.strip() for x in req.split(',') if x.strip()}
-          stale = [x for x in requested if src.get(x, {}).get('status') != 'fresh']
+          stale = [] if os.environ.get('SKIP_FETCH') == 'true' else [x for x in requested if src.get(x, {}).get('status') != 'fresh']
           critical = [x for x in ('muzi', 'taizi') if x in stale]
           degraded = bool(critical) and os.environ.get('ALLOW_PARTIAL') != 'true'
           print('degraded=' + ('true' if degraded else 'false'))
@@ -219,6 +223,7 @@ jobs:
         env:
           ALLOW_PARTIAL: ${{ inputs.allow_partial && 'true' || 'false' }}
           INPUT_SOURCES: ${{ inputs.sources || 'all' }}
+          SKIP_FETCH: ${{ inputs.skip_fetch && 'true' || 'false' }}
 
       - name: Finalize catalog
         if: steps.decide.outputs.degraded != 'true'
