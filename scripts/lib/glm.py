@@ -216,6 +216,37 @@ def classify(image_url, title='', session=None):
                 time.sleep(delay)
 
 
+def prefetch(image_urls, workers=16):
+    """Bulk-load cached judgments: one listing plus parallel gets."""
+    from concurrent.futures import ThreadPoolExecutor
+    from . import r2
+    if not r2.r2_enabled() or not image_urls:
+        return {}
+    prefix = config().get('cachePrefix', 'vision/v1') + '/'
+    keys = {k for k, _ in r2.list_prefix(prefix)}
+    pairs = []
+    for url in image_urls:
+        for h in _hashes(url):
+            key = f'{prefix}{h[:2]}/{h}.json.gz'
+            if key in keys:
+                pairs.append((url, key))
+                break
+    out = {}
+
+    def get(pair):
+        url, key = pair
+        try:
+            return url, r2.get_json_gz(key)
+        except Exception:  # noqa: BLE001
+            return url, None
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        for url, val in ex.map(get, pairs):
+            if val:
+                out[url] = val
+    return out
+
+
 def cached(image_url):
     """Cached result only (no network)."""
     if not image_url:
@@ -233,6 +264,9 @@ def classify_many(items, workers=None, limit=None):
 
     counter = {'n': 0}
 
+    started = time.time()
+    deadline = float(cfg.get('deadlineSeconds') or 0)
+
     def work(entry):
         key, image_url, title = entry
         with _lock:
@@ -240,6 +274,8 @@ def classify_many(items, workers=None, limit=None):
             n = counter['n']
         time.sleep((n % max(1, workers)) * 0.15)  # smooth the burst
         if _stats['calls'] >= budget:
+            return key, None
+        if deadline and time.time() - started > deadline:
             return key, None
         return key, classify(image_url, title)
 

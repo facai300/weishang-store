@@ -309,16 +309,18 @@ def main():
         vis = {}
         vision_pending = 0
         if pending_tags and vision_on and published_ids is not None:
+            need = []
             for p in pending_tags:
                 if p['iid'] in published_ids:
                     continue
                 placed = any(tid in src_sec for tid in p['tids'])
-                if placed:
-                    if p['brand']:
-                        continue
-                    if vision_candidates.is_jeans(tag_meta, p['tids'], p['title']):
-                        continue
-                r = glm_mod.cached(p['imgs'][0])
+                if placed and (p['brand'] or
+                               vision_candidates.is_jeans(tag_meta, p['tids'], p['title'])):
+                    continue
+                need.append(p)
+            cache = glm_mod.prefetch([p['imgs'][0] for p in need]) if need else {}
+            for p in need:
+                r = cache.get(p['imgs'][0]) or glm_mod.cached(p['imgs'][0])
                 if r:
                     vis[p['iid']] = r
                 else:

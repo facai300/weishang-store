@@ -12,5 +12,6 @@
   "cachePrefix": "vision/v1",
   "promptVersion": "v1",
   "shards": 4,
-  "maxPerShard": 800
+  "maxPerShard": 600,
+  "deadlineSeconds": 1500
 }
