@@ -8,7 +8,8 @@
       "mode": "public",
       "classify": "tags",
       "enabled": true,
-      "expectedCount": 119800
+      "expectedCount": 119800,
+      "dedupe_title": true
     },
     {
       "id": "taizi",

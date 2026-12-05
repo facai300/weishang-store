@@ -29,7 +29,14 @@ CLOTHING_TYPES = [
 
 TYPE_LEAF = {key: name for key, name, _ in CLOTHING_TYPES}
 BELT_RE = re.compile(r'皮带|腰带|BELT|带扣|双G|双C|V扣', re.I)
+NON_PRODUCT_RE = re.compile(
+    r'发货实拍|出货实拍|发货视频|出货视频|物流|快递单|单号|打包视频|仓库实拍|下单图|组合图|二维码|加微信|招代理',
+    re.I)
 COLLAGE_RE = re.compile(r'组合图|下单图|集合图|当季爆款色|^2色|^3色|^2\.5$|^4\.0|^3\.5|^2\.5')
+
+
+def is_non_product(title):
+    return bool(NON_PRODUCT_RE.search(title or ''))
 
 
 def brand_of(title, source='', section=''):

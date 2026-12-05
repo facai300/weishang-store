@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.brands import load_registry  # noqa: E402
-from lib.classify import clothing_type, brand_evidence, is_belt_product, TYPE_LEAF  # noqa: E402
+from lib.classify import clothing_type, brand_evidence, is_belt_product, is_non_product, TYPE_LEAF  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAG_GROUPS = os.path.join(ROOT, 'data', 'tag_groups.json')
@@ -215,6 +215,9 @@ def main():
             if not iid or not imgs:
                 dropped['no_image'] += 1
                 continue
+            if is_non_product(title):
+                dropped['non_product'] += 1
+                continue
             mode = src.get('classify') or 'title'
             if src.get('dedupe'):
                 tkey = re.sub(r'\s+', '', title)[:120] + '|' + src_hash(imgs[0])
@@ -307,10 +310,24 @@ def main():
                 leaves[lid]['name'] = leaf_name
                 leaves[lid]['items'].append(iid)
 
+    name_to_id = {cfg['name']: sid for sid, cfg in src_cfg.items()}
+    title_sources = {sid for sid, cfg in src_cfg.items() if cfg.get('dedupe_title')}
     capped = []
     for leaf_id, meta in leaves.items():
         ids = meta['items']
         ids.sort(key=lambda i: (-(items[i]['ts'] or 0), -len(items[i]['images']), str(i)))
+        kept, seen_titles = [], set()
+        for i in ids:
+            src_id = name_to_id.get(items[i].get('source'), '')
+            if src_id in title_sources:
+                key = re.sub(r'[^0-9a-z\u4e00-\u9fff]+', '', (items[i]['title'] or '').lower())[:80]
+                if key:
+                    if key in seen_titles:
+                        dropped['duplicate_title'] += 1
+                        continue
+                    seen_titles.add(key)
+            kept.append(i)
+        ids = kept
         if len(ids) > args.cap:
             capped.append((leaf_id, len(ids)))
         meta['items'] = ids[:args.cap]
