@@ -220,6 +220,9 @@ def main():
             if secid:
                 src_sec[tid] = secid
         published_ids = vision_candidates.load_published(sid) if vision_on else set()
+        if vision_on and published_ids is None:
+            print(f'  vision {sid}: no published baseline yet; recording this run instead',
+                  flush=True)
         if src.get('dedupe_images'):
             raw = dedupe_images(raw, dropped)
             source_status[sid]['count'] = len(raw)
@@ -306,7 +309,7 @@ def main():
         # cache here. Never-published items only; the live catalog is untouched.
         vis = {}
         vision_pending = 0
-        if pending_tags and vision_on:
+        if pending_tags and vision_on and published_ids is not None:
             for p in pending_tags:
                 if p['iid'] in published_ids:
                     continue

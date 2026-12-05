@@ -17,13 +17,19 @@ PUBLISHED_KEY = 'catalog/published-ids/{source}.json.gz'
 
 
 def load_published(source):
+    """Ids of the live catalog, or None before it has ever been recorded.
+
+    None means the pipeline has not published with this feature yet, so no
+    item may be treated as "new" — otherwise the whole catalog would be
+    re-judged on the first run.
+    """
     try:
         key = PUBLISHED_KEY.format(source=source)
         if r2.r2_enabled() and r2.exists(key):
             return set(r2.get_json_gz(key) or [])
     except Exception:  # noqa: BLE001
         pass
-    return set()
+    return None
 
 
 def load_raw(source, work_dir='.work'):
@@ -95,6 +101,8 @@ def select(work_dir, source, src, vision_cfg, tag_sec, section_from_name, shard=
     tag_meta = {t['tagId']: t for t in tags} if tags else {}
     src_sec = build_sec_map(tag_meta, tag_sec, src, section_from_name)
     published = load_published(source)
+    if published is None:
+        return [], {'no_published_baseline': 1}
     vision_tags = {str(x) for x in (vision_cfg.get('targetTags') or [])}
     shards = int(vision_cfg.get('shards') or 4)
     reg = load_registry()
