@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.brands import load_registry  # noqa: E402
 from lib import glm as glm_mod  # noqa: E402
+from lib import vision_candidates  # noqa: E402
 from lib.classify import clothing_type, brand_evidence, is_belt_product, is_non_product, TYPE_LEAF  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -202,6 +203,8 @@ def main():
     dropped = Counter()
     vision_moved = 0
     vision_brand = 0
+    vision_rescued = 0
+    vision_pending_total = 0
 
     for sid in wanted:
         src = src_cfg[sid]
@@ -216,6 +219,7 @@ def main():
                      or section_from_name(t.get('group')) or (src.get('targetSection') or ''))
             if secid:
                 src_sec[tid] = secid
+        published_ids = vision_candidates.load_published(sid) if vision_on else set()
         if src.get('dedupe_images'):
             raw = dedupe_images(raw, dropped)
             source_status[sid]['count'] = len(raw)
@@ -298,21 +302,23 @@ def main():
                 leaves[lid]['name'] = leaf_name
                 leaves[lid]['items'].append(iid)
 
-        # Vision pass: GLM judges type + brand for catch-all leaves and for
-        # items whose brand the text could not settle. Tag brand always wins.
+        # Vision results are produced by the `vision` job and read from the R2
+        # cache here. Never-published items only; the live catalog is untouched.
         vis = {}
+        vision_pending = 0
         if pending_tags and vision_on:
-            need = []
             for p in pending_tags:
+                if p['iid'] in published_ids:
+                    continue
                 covered = any(str(t) in vision_tags for t in p['tids'])
-                if covered or not p['brand']:
-                    need.append((0 if covered else 1, p))
-            need.sort(key=lambda x: x[0])
-            jobs = [(p['iid'], p['imgs'][0], p['title'])
-                    for _, p in need[:vision_cfg.get('maxCallsPerRun', 3000)]]
-            if jobs:
-                print(f'  VISION {sid}: {len(jobs)} items of {len(need)} candidates', flush=True)
-                vis = glm_mod.classify_many(jobs)
+                if not covered and p['brand']:
+                    continue
+                r = glm_mod.cached(p['imgs'][0])
+                if r:
+                    vis[p['iid']] = r
+                else:
+                    vision_pending += 1
+            vision_pending_total += vision_pending
         for p in pending_tags:
             iid, title, imgs = p['iid'], p['title'], p['imgs']
             brand, rule = p['brand'], p['rule']
@@ -322,6 +328,7 @@ def main():
             except (TypeError, ValueError):
                 conf = 0.0
             vtype = v.get('type') if conf >= vision_cfg.get('minTypeConfidence', 0.7) else ''
+            vsec = v.get('section') if conf >= vision_cfg.get('minTypeConfidence', 0.7) else ''
             if (not brand) and v.get('brand') and conf >= vision_cfg.get('minBrandConfidence', 0.8):
                 canon = reg.canonical(v['brand'])
                 if canon and reg.status(canon) == 'active':
@@ -358,13 +365,18 @@ def main():
                     if tname == "Ladies' wear女装":
                         women_tag = True
                         c = clothing_type(title, source=sid, section='clothing')
-                        if not c:
-                            continue
-                        key = c[0]
-                        if key == 'pants':
-                            leaf_name = 'Suit trousers西裤' if '西裤' in title else TYPE_LEAF['pants']
+                        if c:
+                            key = c[0]
+                            if key == 'pants':
+                                leaf_name = 'Suit trousers西裤' if '西裤' in title else TYPE_LEAF['pants']
+                            else:
+                                leaf_name = TYPE_LEAF.get(key) or ''
+                        elif vtype in TYPE_LEAF:
+                            # vision settled a women's type the title could not
+                            leaf_name = TYPE_LEAF[vtype]
+                            moved = True
                         else:
-                            leaf_name = TYPE_LEAF.get(key) or ''
+                            continue
                         if not leaf_name:
                             continue
                         secid = 'clothing'
@@ -373,6 +385,14 @@ def main():
                         continue
                     seen_leaf.add(lid)
                     members.append((lid, leaf_name, secid))
+                if not members and vsec in sec_names and conf >= vision_cfg.get('minTypeConfidence', 0.7):
+                    # nothing mapped to a section: let vision place the item
+                    if vsec == 'clothing' and vtype in TYPE_LEAF:
+                        leaf_name = TYPE_LEAF[vtype]
+                    else:
+                        leaf_name = brand or 'Other'
+                    members = [(f'{vsec}-{slug(leaf_name)}', leaf_name, vsec)]
+                    vision_rescued += 1
             if not members:
                 dropped['women_untyped' if women_tag else 'no_tag_section'] += 1
                 continue
@@ -489,7 +509,8 @@ def main():
         'sources': source_status, 'dropped': dict(dropped), 'capped': capped,
         'needClean': len(todo), 'cleanMaped': len(todo) != len(plan['items']),
         'vision': {'enabled': vision_on, 'moved': vision_moved,
-                   'brandFilled': vision_brand, **glm_mod.stats()},
+                   'brandFilled': vision_brand, 'rescued': vision_rescued,
+                   'pending': vision_pending_total, **glm_mod.stats()},
         'degraded': any(v['status'] != 'fresh' for v in source_status.values()),
     }
     with open(os.path.join(args.work_dir, 'plan-summary.json'), 'w', encoding='utf-8') as f:

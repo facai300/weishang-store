@@ -203,6 +203,7 @@ def main():
                                              encoding='utf-8'), ensure_ascii=False)
 
     write_shards(items, args.build_id, args.asset_base, r2_enabled, args.work_dir)
+    write_published_ids(items, r2_enabled)
     print(f"FINALIZE items={total} sections={len(sections)} "
           f"leaves={meta['leaves']} brands={len(brand_rows)} build={args.build_id}")
     return 0
@@ -233,6 +234,27 @@ def leaf_ids(plan, leaf_id):
         cache = dict(idx)
         plan['_leaf_index'] = cache
     return cache.get(leaf_id, [])
+
+
+def write_published_ids(items, r2_enabled):
+    """Remember what is live so vision never re-judges a published item."""
+    if not r2_enabled:
+        return
+    from lib import r2
+    import collections
+    try:
+        srcs = json.load(open(os.path.join(ROOT, 'data', 'sources.json'),
+                              encoding='utf-8'))['sources']
+    except Exception:  # noqa: BLE001
+        return
+    name_to_id = {s.get('name'): s['id'] for s in srcs}
+    by_src = collections.defaultdict(list)
+    for it in items:
+        sid = name_to_id.get(it.get('source'), it.get('source') or 'other')
+        by_src[sid].append(it['id'])
+    for sid, ids in by_src.items():
+        r2.put_json_gz(f'catalog/published-ids/{sid}.json.gz', sorted(ids))
+    print('PUBLISHED-IDS', {k: len(v) for k, v in by_src.items()})
 
 
 def write_shards(items, build_id, asset_base, r2_enabled, work_dir):

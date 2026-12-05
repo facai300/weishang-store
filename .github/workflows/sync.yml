@@ -106,11 +106,38 @@ jobs:
           path: .work/fetch-${{ matrix.source }}.json
           if-no-files-found: warn
 
-  plan:
+  vision:
     needs: [preflight, fetch]
     if: always() && needs.preflight.outputs.r2_ok == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --no-cache-dir requests boto3
+      - name: Vision shard ${{ matrix.shard }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+        run: |
+          python3 scripts/vision_pass.py --sources "${{ inputs.sources || 'muzi,belts' }}" \
+            --shard "${{ matrix.shard }}/4" --work-dir .work || echo "vision_exit=$?"
+
+  plan:
+    needs: [preflight, fetch, vision]
+    if: always() && needs.preflight.outputs.r2_ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -48,12 +48,17 @@ def brand_list():
     return _brand_names
 
 
+SECTIONS = ['footwear', 'clothing', 'bags', 'watches', 'belts', 'accessories']
+
+
 def _prompt():
-    return ('你是奢侈品服饰分类器。看图片（必要时结合标题），只从给定清单选择。\n'
-            '输出 JSON：{"type": "...", "brand": "...", "confidence": 0.0, "evidence": "..."}\n'
-            f'type 只能是：{", ".join(TYPES)}；分不清选 other。\n'
+    return ('你是奢侈品商品分类器。看图片（必要时结合标题），只从给定清单选择。\n'
+            '输出 JSON：{"section": "...", "type": "...", "brand": "...", '
+            '"confidence": 0.0, "evidence": "..."}\n'
+            f'section 只能是：{", ".join(SECTIONS)}。\n'
+            f'type 是服装类型，只能是：{", ".join(TYPES)}；非服装或分不清选 other。\n'
             f'brand 只能从以下清单选择：{", ".join(brand_list())}；不确定或不在清单选 other。\n'
-            'confidence 是 0–1 之间的小数，表示 type 判断的把握。\n'
+            'confidence 是 0–1 之间的小数，表示 section/type 判断的把握。\n'
             '标题（可能为空，仅作辅助）：')
 
 
@@ -130,11 +135,14 @@ def _post(model, image_url, title, session, base64_fallback=False):
     typ = str(out.get('type') or '').strip().lower()
     if typ not in TYPES:
         typ = 'other'
+    sec = str(out.get('section') or '').strip().lower()
+    if sec not in SECTIONS:
+        sec = ''
     try:
         conf = float(out.get('confidence') or 0)
     except (TypeError, ValueError):
         conf = 0.0
-    return {'type': typ, 'brand': str(out.get('brand') or '').strip(),
+    return {'section': sec, 'type': typ, 'brand': str(out.get('brand') or '').strip(),
             'confidence': max(0.0, min(1.0, conf)),
             'evidence': str(out.get('evidence') or '')[:200]}
 
@@ -178,13 +186,20 @@ def classify(image_url, title='', session=None):
                 time.sleep(2 ** attempt)
 
 
-def classify_many(items, workers=None):
+def cached(image_url):
+    """Cached result only (no network)."""
+    if not image_url:
+        return None
+    return _cache_get(image_url)
+
+
+def classify_many(items, workers=None, limit=None):
     """items: iterable of (key, image_url, title). Returns {key: result|None}."""
     from concurrent.futures import ThreadPoolExecutor
     cfg = config()
     workers = workers or int(cfg.get('concurrency') or 5)
-    budget = int(cfg.get('maxCallsPerRun') or 3000)
     out = {}
+    budget = limit if limit is not None else int(cfg.get('maxPerShard') or 1500)
 
     def work(entry):
         key, image_url, title = entry
