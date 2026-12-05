@@ -1,0 +1,37 @@
+name: vision-audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: 'how many cached judgments to sample'
+        default: '60'
+      sources:
+        description: 'source ids (csv)'
+        default: 'muzi'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --no-cache-dir requests boto3
+      - name: Sample vision cache
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          python3 scripts/vision_audit.py --sample "${{ inputs.sample }}" \
+            --sources "${{ inputs.sources }}" --work-dir .work | tee audit.md
+      - name: Step summary
+        if: always()
+        run: cat audit.md >> "$GITHUB_STEP_SUMMARY"
