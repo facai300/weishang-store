@@ -12,14 +12,27 @@ export async function onRequestGet({ request, env }) {
   if (!ALBUMS.has(album)) return Response.json({ ok:false, error:'album not allowed' }, { status:403 });
   const op = u.searchParams.get('op');
   let target;
-  if (op === 'tags') {
+  let init;
+  if (op === 'tag_items') {
+    const tag = u.searchParams.get('tag') || '';
+    const ts = u.searchParams.get('ts') || '';
+    target = `${BASE}/album/personal/all?searchValue=&searchImg=&startDate=&endDate=`
+      + `&transLang=zh&requestDataType=&slipType=0&timestamp=${encodeURIComponent(ts)}`
+      + `&tagUnion=false&albumId=${album}&auditPassword=`;
+    init = {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ tagList: JSON.stringify([tag]) }).toString(),
+    };
+  } else if (op === 'tags') {
     target = `${BASE}/commodity/tags?albumId=${album}&transLang=zh&hasVideo=0&hideUncategorized=true`;
   } else if (op === 'items') {
     const ts = u.searchParams.get('ts') || '-1';
     target = `${BASE}/album/personal/all?albumId=${album}&noCache=0&timestamp=${ts}&kuikly_version=5630&transLang=zh`;
   } else return new Response('not found', { status:404 });
   try {
-    const r = await fetch(target, { headers: {
+    const r = await fetch(target, { ...(init || {}), headers: {
+      ...((init && init.headers) || {}),
       cookie: env.SZWEGO_COOKIE,
       referer: 'https://www.szwego.com/',
       origin: 'https://www.szwego.com',
