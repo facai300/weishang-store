@@ -120,7 +120,8 @@ def _post(model, image_url, title, session, base64_fallback=False):
     if r.status_code in (401, 403):
         raise PermissionError(f'HTTP {r.status_code}')
     if r.status_code in (429, 500, 502, 503, 504):
-        raise RuntimeError(f'HTTP {r.status_code}')
+        wait = r.headers.get('Retry-After') or ''
+        raise RuntimeError(f'HTTP {r.status_code} retry={wait}')
     r.raise_for_status()
     j = r.json()
     if str(j.get('error', {}).get('code', '')) in ('1305', '1302'):
@@ -176,6 +177,10 @@ def classify(image_url, title='', session=None):
                 print(f'  vision auth failed ({e}); disabling for this run', flush=True)
                 return None
             except Exception as e:  # noqa: BLE001
+                delay = 2 ** attempt
+                m = re.search(r'retry=(\d+)', str(e))
+                if m:
+                    delay = min(30, max(delay, int(m.group(1))))
                 if attempt == 2:
                     if mi == len(models) - 1:
                         with _lock:
@@ -183,7 +188,7 @@ def classify(image_url, title='', session=None):
                             _stats['calls'] += 1
                         print(f'  vision fail {image_url[-40:]}: {e}', flush=True)
                         return None
-                time.sleep(2 ** attempt)
+                time.sleep(delay)
 
 
 def cached(image_url):
@@ -201,8 +206,14 @@ def classify_many(items, workers=None, limit=None):
     out = {}
     budget = limit if limit is not None else int(cfg.get('maxPerShard') or 1500)
 
+    counter = {'n': 0}
+
     def work(entry):
         key, image_url, title = entry
+        with _lock:
+            counter['n'] += 1
+            n = counter['n']
+        time.sleep((n % max(1, workers)) * 0.15)  # smooth the burst
         if _stats['calls'] >= budget:
             return key, None
         return key, classify(image_url, title)

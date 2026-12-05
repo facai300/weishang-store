@@ -6,11 +6,11 @@
     "glm-4v-flash"
   ],
   "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
-  "concurrency": 10,
+  "concurrency": 4,
   "minTypeConfidence": 0.7,
   "minBrandConfidence": 0.8,
   "cachePrefix": "vision/v1",
   "promptVersion": "v1",
   "shards": 4,
-  "maxPerShard": 1500
+  "maxPerShard": 800
 }
