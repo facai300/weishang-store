@@ -237,7 +237,6 @@ function Home({ manifest, onContact }) {
   useEffect(() => { setVisible(30) }, [tab])
   if (!manifest) return <div className="loading">加载中…</div>
   if (manifest.error) return <div className="notice">目录加载失败，请检查 /catalog/manifest.json</div>
-  const total = manifest.store?.totalItems || 0
   const feed = items || []
   const showFeed = tab === 'all' || tab === 'new'
   const shown = showFeed ? feed.slice(0, visible) : []
@@ -249,7 +248,6 @@ function Home({ manifest, onContact }) {
         title={manifest.store?.name || '精选货源'}
         cn
         kicker="WEIXIANG ALBUM SELECT"
-        meta={`${total} 件商品 · ${manifest.sections?.length || 0} 个大类 · ${manifest.sources?.length || 0} 个货源`}
         items={heroImgs}
         action={<button className="home-openapp" onClick={onContact}>打开APP</button>}
       />
@@ -285,10 +283,6 @@ function Home({ manifest, onContact }) {
           </>
         ) : <div className="empty">暂无{tab === 'video' ? '视频' : '图集'}内容</div>}
       </section>
-
-      <div className="notice">
-        每个最小分类最多展示 5000 件；当前为真实样本目录。
-      </div>
     </>
   )
 }
