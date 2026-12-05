@@ -228,35 +228,6 @@ def main():
             members = []
             if mode == 'tags':
                 tids = it.get('tagIds') or ([it['tagId']] if it.get('tagId') else [])
-                seen_leaf = set()
-                women_tag = False
-                for tid in tids:
-                    secid = src_sec.get(tid)
-                    if not secid:
-                        continue
-                    tname = (tag_meta.get(tid) or {}).get('tagName') or ''
-                    leaf_name = tname
-                    if tname == "Ladies' wear女装":
-                        women_tag = True
-                        c = clothing_type(title, source=sid, section='clothing')
-                        if not c:
-                            continue
-                        key = c[0]
-                        if key == 'pants':
-                            leaf_name = 'Suit trousers西裤' if '西裤' in title else TYPE_LEAF['pants']
-                        else:
-                            leaf_name = TYPE_LEAF.get(key) or ''
-                        if not leaf_name:
-                            continue
-                        secid = 'clothing'
-                    lid = f'{secid}-{slug(leaf_name)}'
-                    if lid in seen_leaf:
-                        continue
-                    seen_leaf.add(lid)
-                    members.append((lid, leaf_name, secid))
-                if not members:
-                    dropped['women_untyped' if women_tag else 'no_tag_section'] += 1
-                    continue
                 brand, rule = '', ''
                 for tid in tids:
                     tname = (tag_meta.get(tid) or {}).get('tagName') or ''
@@ -265,9 +236,46 @@ def main():
                         brand, rule = hit['brand'], hit.get('rule', '')
                         break
                 if not brand:
-                    ev = brand_evidence(title, source=sid, section=members[0][2]) or {}
+                    ev = brand_evidence(title, source=sid,
+                                        section=src.get('targetSection') or 'clothing') or {}
                     if ev.get('tier', 0) >= 65:
                         brand, rule = ev['brand'], ev.get('rule', '')
+                if not brand and src.get('defaultBrand'):
+                    brand, rule = src['defaultBrand'], 'source_default'
+                seen_leaf = set()
+                women_tag = False
+                if src.get('leafBy') == 'brand':
+                    leaf_name = brand or 'Other'
+                    secid = src.get('targetSection') or 'bags'
+                    members = [(f'{secid}-{slug(leaf_name)}', leaf_name, secid)]
+                else:
+                    for tid in tids:
+                        secid = src_sec.get(tid)
+                        if not secid:
+                            continue
+                        tname = (tag_meta.get(tid) or {}).get('tagName') or ''
+                        leaf_name = tname
+                        if tname == "Ladies' wear女装":
+                            women_tag = True
+                            c = clothing_type(title, source=sid, section='clothing')
+                            if not c:
+                                continue
+                            key = c[0]
+                            if key == 'pants':
+                                leaf_name = 'Suit trousers西裤' if '西裤' in title else TYPE_LEAF['pants']
+                            else:
+                                leaf_name = TYPE_LEAF.get(key) or ''
+                            if not leaf_name:
+                                continue
+                            secid = 'clothing'
+                        lid = f'{secid}-{slug(leaf_name)}'
+                        if lid in seen_leaf:
+                            continue
+                        seen_leaf.add(lid)
+                        members.append((lid, leaf_name, secid))
+                if not members:
+                    dropped['women_untyped' if women_tag else 'no_tag_section'] += 1
+                    continue
                 typ = ''
             elif (src.get('targetSection') or 'clothing') == 'belts':
                 if not is_belt_product(title):
@@ -328,9 +336,11 @@ def main():
                     seen_titles.add(key)
             kept.append(i)
         ids = kept
-        if len(ids) > args.cap:
+        src_ids = {name_to_id.get(items[i].get('source'), '') for i in ids}
+        leaf_cap = max([args.cap] + [int(src_cfg[x].get('cap') or 0) for x in src_ids if x])
+        if len(ids) > leaf_cap:
             capped.append((leaf_id, len(ids)))
-        meta['items'] = ids[:args.cap]
+        meta['items'] = ids[:leaf_cap]
 
     kept_map = {lid: set(meta['items']) for lid, meta in leaves.items() if meta['items']}
     live_leaves = set(kept_map)

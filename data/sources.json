@@ -45,7 +45,9 @@
       "expectedCount": 0,
       "tagFetch": true,
       "defaultBrand": "Hermes",
-      "dedupe_images": true
+      "dedupe_images": true,
+      "leafBy": "brand",
+      "cap": 10000
     }
   ]
 }
