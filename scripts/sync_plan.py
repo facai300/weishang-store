@@ -173,6 +173,8 @@ def main():
     ap.add_argument('--sources', default='all')
     ap.add_argument('--run-id', default=os.environ.get('GITHUB_RUN_ID', 'local'))
     ap.add_argument('--cap', type=int, default=5000)
+    ap.add_argument('--dedupe-title-max', dest='dedupe_title_max', type=int, default=20,
+                    help='only merge identical titles repeated at most N times in a leaf')
     ap.add_argument('--shards', type=int, default=SHARDS)
     ap.add_argument('--json-out', default='')
     ap.add_argument('--upload', action='store_true')
@@ -325,16 +327,29 @@ def main():
     for leaf_id, meta in leaves.items():
         ids = meta['items']
         ids.sort(key=lambda i: (-(items[i]['ts'] or 0), -len(items[i]['images']), str(i)))
+
+        def title_key(iid):
+            src_id = name_to_id.get(items[iid].get('source'), '')
+            if src_id not in title_sources:
+                return ''
+            return re.sub(r'[^0-9a-z\u4e00-\u9fff]+', '',
+                          (items[iid]['title'] or '').lower())[:80]
+
+        # A title shared by many items is a template ("2026New autumn/winter
+        # collection\u2026"), not a repost; collapsing it would gut the leaf.
+        freq = {}
+        for i in ids:
+            k = title_key(i)
+            if k:
+                freq[k] = freq.get(k, 0) + 1
         kept, seen_titles = [], set()
         for i in ids:
-            src_id = name_to_id.get(items[i].get('source'), '')
-            if src_id in title_sources:
-                key = re.sub(r'[^0-9a-z\u4e00-\u9fff]+', '', (items[i]['title'] or '').lower())[:80]
-                if key:
-                    if key in seen_titles:
-                        dropped['duplicate_title'] += 1
-                        continue
-                    seen_titles.add(key)
+            key = title_key(i)
+            if key and freq[key] <= args.dedupe_title_max:
+                if key in seen_titles:
+                    dropped['duplicate_title'] += 1
+                    continue
+                seen_titles.add(key)
             kept.append(i)
         ids = kept
         src_ids = {name_to_id.get(items[i].get('source'), '') for i in ids}

@@ -215,15 +215,31 @@ jobs:
           requested = set(src) if req == 'all' else {x.strip() for x in req.split(',') if x.strip()}
           stale = [] if os.environ.get('SKIP_FETCH') == 'true' else [x for x in requested if src.get(x, {}).get('status') != 'fresh']
           critical = [x for x in ('muzi', 'taizi') if x in stale]
-          degraded = bool(critical) and os.environ.get('ALLOW_PARTIAL') != 'true'
+          prev = 0
+          try:
+              import sys as _s
+              _s.path.insert(0, 'scripts')
+              from lib import r2
+              if r2.exists('releases/latest.json'):
+                  prev = int(r2.get_json_gz('releases/latest.json').get('totalItems') or 0)
+          except Exception as e:
+              print('::warning::could not read last release size: %s' % e)
+          planned = int(s.get('items') or 0)
+          shrink = bool(prev) and planned < prev * 0.85
+          degraded = ((bool(critical) or shrink) and os.environ.get('ALLOW_PARTIAL') != 'true')
           print('degraded=' + ('true' if degraded else 'false'))
           print('partial=' + ('true' if stale else 'false'))
-          print('reason=' + (','.join(stale) if stale else ''))
+          print('previous=%d planned=%d shrink=%s' % (prev, planned, shrink))
+          print('reason=' + (','.join(stale) if stale else ('shrink' if shrink else '')))
           PY
         env:
           ALLOW_PARTIAL: ${{ inputs.allow_partial && 'true' || 'false' }}
           INPUT_SOURCES: ${{ inputs.sources || 'muzi,belts' }}
           SKIP_FETCH: ${{ inputs.skip_fetch && 'true' || 'false' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
 
       - name: Finalize catalog
         if: steps.decide.outputs.degraded != 'true'
