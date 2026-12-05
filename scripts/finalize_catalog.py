@@ -208,7 +208,7 @@ def main():
     return 0
 
 
-BAD_COVER = re.compile(r'尺码|码数|尺寸表|表格|下单|组合图|实拍|列表|对照')
+BAD_COVER = re.compile(r'尺码|码数|尺寸表|表格|下单|组合图|实拍|列表|对照|发货|物流|快递|单号|打包|仓库|delivery|shooting', re.I)
 
 
 def pick_cover(members):
