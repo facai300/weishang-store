@@ -86,7 +86,7 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install --no-cache-dir requests boto3
       - name: Fetch ${{ matrix.source }}
-        if: inputs.skip_fetch != true && (inputs.sources == '' || inputs.sources == 'all' || contains(inputs.sources, matrix.source))
+        if: inputs.skip_fetch != true && (inputs.sources == 'all' || contains(inputs.sources, matrix.source) || (inputs.sources == '' && contains('muzi,belts', matrix.source)))
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -99,7 +99,7 @@ jobs:
             --resume --upload \
             --simulate-failure "${{ inputs.simulate_failure }}" || echo "fetch_exit=$?"
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.skip_fetch != true && (inputs.sources == '' || inputs.sources == 'all' || contains(inputs.sources, matrix.source))
+        if: always() && inputs.skip_fetch != true && (inputs.sources == 'all' || contains(inputs.sources, matrix.source) || (inputs.sources == '' && contains('muzi,belts', matrix.source)))
         with:
           name: fetch-${{ matrix.source }}
           include-hidden-files: true
@@ -130,7 +130,7 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           python3 scripts/sync_plan.py --run-id "${{ needs.preflight.outputs.run_id }}" \
-            --sources "${{ inputs.sources || 'all' }}" --work-dir .work --upload
+            --sources "${{ inputs.sources || 'muzi,belts' }}" --work-dir .work --upload
           python3 scripts/r2_capacity.py || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -222,7 +222,7 @@ jobs:
           PY
         env:
           ALLOW_PARTIAL: ${{ inputs.allow_partial && 'true' || 'false' }}
-          INPUT_SOURCES: ${{ inputs.sources || 'all' }}
+          INPUT_SOURCES: ${{ inputs.sources || 'muzi,belts' }}
           SKIP_FETCH: ${{ inputs.skip_fetch && 'true' || 'false' }}
 
       - name: Finalize catalog

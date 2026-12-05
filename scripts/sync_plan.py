@@ -19,7 +19,10 @@ SHARDS = 32
 
 
 def slug(s):
-    return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-') or 'other'
+    base = re.sub(r'[^a-z0-9]+', '-', (s or '').lower()).strip('-')
+    if base:
+        return base
+    return 'x' + hashlib.sha1((s or '').encode('utf-8')).hexdigest()[:8]
 
 
 def hd(url):
@@ -57,6 +60,25 @@ def fetch_ok(work_dir, source):
         return bool(json.load(open(p, encoding='utf-8')).get('ok'))
     except Exception:  # noqa: BLE001
         return False
+
+
+SECTION_RULES = [
+    ('sneakers', r'鞋|靴|拖鞋|凉鞋|乐福|Shoes?|Sneaker|Slipper|Boot|Heel|Loafers?'),
+    ('bags', r'包|背包|公文包|钱包|手拿|Bags?|Backpack|Briefcase|Purse|Wallet|Hand ?bag'),
+    ('watches', r'腕表|手表|Watches?|Watch'),
+    ('belts', r'腰带|皮带|Belts?'),
+    ('accessories', r'墨镜|眼镜|帽子|帽|围巾|项链|手链|耳钉|耳环|戒指|香水|泳衣|首饰|配饰|'
+                    r'Sunglass|Hat|Scarf|Necklace|Bracelet|Earring|Ring|Perfume|Swimsuit|Accessor'),
+    ('clothing', r'羽绒|夹克|卫衣|毛衣|衬衫|短袖|套装|裤|裙|大衣|风衣|马甲|冲锋衣|女装|男装|童装|'
+                 r'服饰|服装|Clothing|Jacket|Hoodie|Sweater|Shirt|Pants|Jeans|Suit|Dress|Skirt|Coat|Vest'),
+]
+
+
+def section_from_name(name):
+    for sec, pat in SECTION_RULES:
+        if re.search(pat, name or '', re.I):
+            return sec
+    return ''
 
 
 def load_raw(work_dir, source, r2_enabled):
@@ -110,6 +132,13 @@ def main():
         if not raw:
             continue
         tag_meta = {t['tagId']: t for t in tags} if tags else {}
+        src_sec = {}
+        for tid, t in tag_meta.items():
+            secid = (tag_sec.get(tid) or section_from_name(t.get('tagName'))
+                     or section_from_name(t.get('group')) or (src.get('targetSection') or ''))
+            if secid:
+                src_sec[tid] = secid
+        seen_dup = {}
         for it in raw:
             iid = it.get('id')
             title = it.get('title') or ''
@@ -117,20 +146,27 @@ def main():
             if not iid or not imgs:
                 dropped['no_image'] += 1
                 continue
+            mode = src.get('classify') or 'title'
+            if src.get('dedupe'):
+                tkey = re.sub(r'\s+', '', title)[:120] + '|' + src_hash(imgs[0])
+                if tkey in seen_dup:
+                    dropped['duplicate'] += 1
+                    continue
+                seen_dup[tkey] = iid
             members = []
-            if sid == 'muzi':
+            if mode == 'tags':
                 tids = it.get('tagIds') or ([it['tagId']] if it.get('tagId') else [])
                 seen_leaf = set()
                 women_tag = False
                 for tid in tids:
-                    secid = tag_sec.get(tid)
+                    secid = src_sec.get(tid)
                     if not secid:
                         continue
                     tname = (tag_meta.get(tid) or {}).get('tagName') or ''
                     leaf_name = tname
                     if tname == "Ladies' wear女装":
                         women_tag = True
-                        c = clothing_type(title, source='muzi', section='clothing')
+                        c = clothing_type(title, source=sid, section='clothing')
                         if not c:
                             continue
                         key = c[0]
@@ -157,29 +193,30 @@ def main():
                         brand, rule = hit['brand'], hit.get('rule', '')
                         break
                 if not brand:
-                    ev = brand_evidence(title, source='muzi', section=members[0][2]) or {}
+                    ev = brand_evidence(title, source=sid, section=members[0][2]) or {}
                     if ev.get('tier', 0) >= 65:
                         brand, rule = ev['brand'], ev.get('rule', '')
                 typ = ''
-            elif sid == 'taizi':
-                c = clothing_type(title, source='taizi', section='clothing')
-                if not c:
-                    dropped['no_type'] += 1
-                    continue
-                key, name, _ = c
-                members = [(f'clothing-{key}', name, 'clothing')]
-                ev = brand_evidence(title, source='taizi', section='clothing') or {}
-                brand, rule = ev.get('brand', ''), ev.get('rule', '')
-                typ = key
-            else:  # belts
+            elif (src.get('targetSection') or 'clothing') == 'belts':
                 if not is_belt_product(title):
                     dropped['no_belt'] += 1
                     continue
-                ev = brand_evidence(title, source='belts', section='belts') or {}
+                ev = brand_evidence(title, source=sid, section='belts') or {}
                 brand, rule = ev.get('brand', ''), ev.get('rule', '')
                 leaf_name = brand or 'Other'
                 members = [(f'belts-{slug(leaf_name)}', leaf_name, 'belts')]
                 typ = 'belt'
+            else:
+                target = src.get('targetSection') or 'clothing'
+                c = clothing_type(title, source=sid, section=target)
+                if not c:
+                    dropped['no_type'] += 1
+                    continue
+                key, name, _ = c
+                members = [(f'{target}-{key}', name, target)]
+                ev = brand_evidence(title, source=sid, section=target) or {}
+                brand, rule = ev.get('brand', ''), ev.get('rule', '')
+                typ = key
             if iid in items:
                 if not items[iid]['brand'] and brand:
                     items[iid]['brand'] = brand

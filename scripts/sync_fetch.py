@@ -112,12 +112,39 @@ def fetch_muzi(src, args, state):
     return items, tag_list
 
 
+def proxy_tags(src, args):
+    import requests
+    proxy = args.proxy_url or src.get('proxy') or PROXY
+    try:
+        r = requests.get(f'{proxy}?album={src["album"]}&op=tags', timeout=args.timeout)
+        j = r.json()
+        res = j.get('result') or {}
+        all_tags = res.get('allTags') or []
+        gmap = {}
+        for g in res.get('tagGroups') or []:
+            gname = g.get('tagName') or g.get('name') or ''
+            for t in g.get('tags') or []:
+                tid = t.get('tagId') if isinstance(t, dict) else t
+                if tid:
+                    gmap[tid] = gname
+        out = []
+        for t in all_tags:
+            tid = t.get('tagId')
+            out.append({'tagId': tid, 'tagName': t.get('tagName') or '',
+                        'itemCount': t.get('itemCount') or 0, 'group': gmap.get(tid, '')})
+        return out
+    except Exception as e:  # noqa: BLE001
+        print(f'  tags unavailable: {e}', flush=True)
+        return []
+
+
 def fetch_proxy(src, args, state):
     import requests
-    proxy = args.proxy_url or PROXY
+    proxy = args.proxy_url or src.get('proxy') or PROXY
     album = src['album']
     s = requests.Session()
     s.headers.update({'User-Agent': UA})
+    tags = proxy_tags(src, args)
     items, seen = {}, set()
     if args.resume:
         for it in _load_partial(src, args):
@@ -168,8 +195,8 @@ def fetch_proxy(src, args, state):
             if args.upload:
                 _save_state(src, args, state, items)
         time.sleep(args.sleep)
-    print(f'  pages={pages} fetched={len(items)}', flush=True)
-    return items, None
+    print(f'  pages={pages} fetched={len(items)} tags={len(tags)}', flush=True)
+    return items, tags
 
 
 def _state_key(src):

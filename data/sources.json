@@ -30,6 +30,18 @@
       "targetSection": "belts",
       "enabled": true,
       "expectedCount": 1378
+    },
+    {
+      "id": "new1",
+      "name": "新货源",
+      "album": "_dNJtGBxRzC-d97Uukn2ypWcfYAuDeCnoTruDQQg",
+      "mode": "proxy",
+      "classify": "tags",
+      "targetSection": "",
+      "enabled": true,
+      "scheduled": false,
+      "dedupe": true,
+      "expectedCount": 0
     }
   ]
 }
