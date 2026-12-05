@@ -34,11 +34,15 @@ def tag_sections():
     groups = json.load(open(TAG_GROUPS, encoding='utf-8'))
     cfg = json.load(open(os.path.join(ROOT, 'data', 'sections.json'), encoding='utf-8'))
     merge = cfg['merge']
+    priority = {sid: i for i, sid in enumerate(
+        ['bags', 'watches', 'belts', 'accessories', 'sneakers', 'clothing'])}
     sec_of = {}
     for s in groups['sections']:
         sid = merge.get(s['id'], s['id'])
         for tid in s['tags']:
-            sec_of[tid] = sid
+            old = sec_of.get(tid)
+            if old is None or priority.get(sid, 99) < priority.get(old, 99):
+                sec_of[tid] = sid
     return sec_of
 
 
