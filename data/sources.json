@@ -39,7 +39,7 @@
       "mode": "proxy",
       "classify": "tags",
       "targetSection": "bags",
-      "enabled": true,
+      "enabled": false,
       "scheduled": false,
       "dedupe": true,
       "expectedCount": 0,

@@ -179,7 +179,8 @@ def main():
     args = ap.parse_args()
 
     src_cfg = {s['id']: s for s in json.load(open(SOURCES, encoding='utf-8'))['sources']}
-    wanted = list(src_cfg) if args.sources == 'all' else [x for x in args.sources.split(',') if x]
+    wanted = ([x for x, cfg in src_cfg.items() if cfg.get('enabled', True)]
+              if args.sources == 'all' else [x for x in args.sources.split(',') if x])
     r2_enabled = bool(os.environ.get('R2_BUCKET'))
     tag_sec = tag_sections()
     sections_cfg = json.load(open(os.path.join(ROOT, 'data', 'sections.json'), encoding='utf-8'))

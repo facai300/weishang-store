@@ -357,11 +357,15 @@ def main():
     ap.add_argument('--timeout', type=int, default=40)
     ap.add_argument('--retries', type=int, default=3)
     ap.add_argument('--simulate-failure', default='')
+    ap.add_argument('--force', action='store_true')
     args = ap.parse_args()
 
     if args.upload and not os.environ.get('R2_BUCKET'):
         args.upload = False
     src = get_source(args.source)
+    if src.get('enabled') is False and not args.force:
+        print(f'SKIP disabled source {src["id"]}', flush=True)
+        return 0
     out_dir = os.path.join(args.work_dir, 'raw', src['id'])
     os.makedirs(out_dir, exist_ok=True)
 
