@@ -7,6 +7,7 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.brands import load_registry  # noqa: E402
@@ -81,6 +82,71 @@ def section_from_name(name):
     return ''
 
 
+def dhash_bytes(data):
+    from PIL import Image
+    import io
+    img = Image.open(io.BytesIO(data)).convert('L').resize((9, 8))
+    px = list(img.getdata())
+    bits = 0
+    for row in range(8):
+        for col in range(8):
+            left = px[row * 9 + col]
+            right = px[row * 9 + col + 1]
+            bits = (bits << 1) | (1 if left > right else 0)
+    return bits
+
+
+def fetch_hash(url):
+    try:
+        import urllib.request
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return dhash_bytes(r.read())
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def hamming(a, b):
+    return bin(a ^ b).count('1')
+
+
+def dedupe_images(raw_items, dropped, workers=16, threshold=6):
+    """Cluster near-identical covers (dHash) and keep the newest/biggest item."""
+    todo = [it for it in raw_items if it.get('imgs')]
+    if not todo:
+        return raw_items
+    urls = [(it.get('imgs') or [''])[0] for it in todo]
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        hashes = list(ex.map(fetch_hash, urls))
+    order = sorted(range(len(todo)), key=lambda i: (-(todo[i].get('ts') or 0), -len(todo[i].get('imgs') or [])))
+    kept_idx = []
+    buckets = defaultdict(list)
+    drop_ids = set()
+    for i in order:
+        h = hashes[i]
+        if h is None:
+            kept_idx.append(i)
+            continue
+        cands = []
+        for band in range(8):
+            key = (band, (h >> (band * 8)) & 0xFF)
+            cands.extend(buckets.get(key, ()))
+        dup = None
+        for j in cands:
+            if hamming(h, hashes[j]) <= threshold:
+                dup = j
+                break
+        if dup is not None:
+            drop_ids.add(todo[i]['id'])
+            continue
+        kept_idx.append(i)
+        for band in range(8):
+            key = (band, (h >> (band * 8)) & 0xFF)
+            buckets[key].append(i)
+    dropped['duplicate_image'] += len(drop_ids)
+    return [it for it in raw_items if it['id'] not in drop_ids]
+
+
 def load_raw(work_dir, source, r2_enabled):
     base = os.path.join(work_dir, 'raw', source)
     items_path = os.path.join(base, 'items.json')
@@ -138,6 +204,9 @@ def main():
                      or section_from_name(t.get('group')) or (src.get('targetSection') or ''))
             if secid:
                 src_sec[tid] = secid
+        if src.get('dedupe_images'):
+            raw = dedupe_images(raw, dropped)
+            source_status[sid]['count'] = len(raw)
         seen_dup = {}
         for it in raw:
             iid = it.get('id')
