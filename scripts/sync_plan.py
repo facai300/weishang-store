@@ -185,9 +185,10 @@ def main():
             capped.append((leaf_id, len(ids)))
         meta['items'] = ids[:args.cap]
 
-    live_leaves = {lid for lid, meta in leaves.items() if meta['items']}
+    kept_map = {lid: set(meta['items']) for lid, meta in leaves.items() if meta['items']}
+    live_leaves = set(kept_map)
     for iid in list(items):
-        kept = [l for l in items[iid]['leaves'] if l in live_leaves]
+        kept = [l for l in items[iid]['leaves'] if iid in kept_map.get(l, ())]
         if not kept:
             items.pop(iid)
             continue
