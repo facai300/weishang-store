@@ -9,7 +9,7 @@
       "classify": "tags",
       "enabled": true,
       "expectedCount": 119800,
-      "dedupe_title": true
+      "dedupe_title": false
     },
     {
       "id": "taizi",
