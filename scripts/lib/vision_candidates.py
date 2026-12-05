@@ -8,6 +8,7 @@ when the item sits in a catch-all leaf, or when its brand is still empty.
 import hashlib
 import json
 import os
+import re
 
 from . import r2
 from .brands import load_registry
@@ -59,8 +60,23 @@ def build_sec_map(tag_meta, tag_sec, src, section_from_name):
     return sec
 
 
-def item_candidate(it, tag_meta, src_sec, vision_tags, reg, sid, src):
-    """Return (is_candidate, tids, brand, reason) for one raw item."""
+JEANS_RE = re.compile(r'牛仔|jeans|denim', re.I)
+
+
+def is_jeans(tag_meta, tids, title):
+    for tid in tids:
+        tname = (tag_meta.get(tid) or {}).get('tagName') or ''
+        if JEANS_RE.search(tname):
+            return True
+    return bool(JEANS_RE.search(title or ''))
+
+
+def item_candidate(it, tag_meta, src_sec, reg, sid, src):
+    """Return (is_candidate, tids, brand, reason) for one raw item.
+
+    Vision is only asked for what the rules could not settle: a missing
+    category, or a missing brand. Jeans are exempt from the brand rule.
+    """
     iid = it.get('id')
     title = it.get('title') or ''
     imgs = it.get('imgs') or []
@@ -80,12 +96,9 @@ def item_candidate(it, tag_meta, src_sec, vision_tags, reg, sid, src):
         if ev.get('tier', 0) >= 65:
             brand = ev.get('brand', '')
     placed = any(tid in src_sec for tid in tids)
-    catchall = any(str(tid) in vision_tags for tid in tids)
     if not placed:
         return True, tids, brand, 'unplaced'
-    if catchall:
-        return True, tids, brand, 'catchall'
-    if not brand:
+    if not brand and not is_jeans(tag_meta, tids, title):
         return True, tids, brand, 'no_brand'
     return False, tids, brand, ''
 
@@ -103,7 +116,6 @@ def select(work_dir, source, src, vision_cfg, tag_sec, section_from_name, shard=
     published = load_published(source)
     if published is None:
         return [], {'no_published_baseline': 1}
-    vision_tags = {str(x) for x in (vision_cfg.get('targetTags') or [])}
     shards = int(vision_cfg.get('shards') or 4)
     reg = load_registry()
     out = []
@@ -113,7 +125,7 @@ def select(work_dir, source, src, vision_cfg, tag_sec, section_from_name, shard=
         if iid in published:
             continue
         ok, tids, brand, reason = item_candidate(
-            it, tag_meta, src_sec, vision_tags, reg, source, src)
+            it, tag_meta, src_sec, reg, source, src)
         if not ok:
             continue
         counts[reason] = counts.get(reason, 0) + 1

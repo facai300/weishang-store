@@ -11,11 +11,6 @@
   "minBrandConfidence": 0.8,
   "cachePrefix": "vision/v1",
   "promptVersion": "v1",
-  "targetTags": [
-    "93165617",
-    "93166427",
-    "93165943"
-  ],
   "shards": 4,
   "maxPerShard": 1500
 }

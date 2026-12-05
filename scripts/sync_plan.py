@@ -191,7 +191,6 @@ def main():
     sec_names = sections_cfg['sections']
     leaf_remap = {str(k): v for k, v in (sections_cfg.get('tag_leaf_remap') or {}).items()}
     vision_cfg = glm_mod.config()
-    vision_tags = {str(x) for x in (vision_cfg.get('targetTags') or [])}
     vision_on = glm_mod.enabled() and bool(vision_cfg.get('enabled', True))
     if not vision_on:
         print('  VISION skipped (disabled or ZHIPU_API_KEY missing)', flush=True)
@@ -313,9 +312,12 @@ def main():
             for p in pending_tags:
                 if p['iid'] in published_ids:
                     continue
-                covered = any(str(t) in vision_tags for t in p['tids'])
-                if not covered and p['brand']:
-                    continue
+                placed = any(tid in src_sec for tid in p['tids'])
+                if placed:
+                    if p['brand']:
+                        continue
+                    if vision_candidates.is_jeans(tag_meta, p['tids'], p['title']):
+                        continue
                 r = glm_mod.cached(p['imgs'][0])
                 if r:
                     vis[p['iid']] = r
@@ -354,17 +356,6 @@ def main():
                         continue
                     tname = (tag_meta.get(tid) or {}).get('tagName') or ''
                     leaf_name = leaf_remap.get(str(tid), tname)
-                    if vtype and vtype != 'other' and str(tid) in vision_tags:
-                        keep = (vtype == 'down' or
-                                (vtype == 'vest' and ('羽绒' in title or '棉' in title)))
-                        if not keep and vtype in TYPE_LEAF:
-                            newname = TYPE_LEAF[vtype]
-                            if vtype == 'pants':
-                                newname = ('Suit trousers西裤' if '西裤' in title
-                                           else TYPE_LEAF['pants'])
-                            if newname != leaf_name:
-                                moved = True
-                            leaf_name = newname
                     if tname == "Ladies' wear女装":
                         women_tag = True
                         c = clothing_type(title, source=sid, section='clothing')
@@ -398,6 +389,12 @@ def main():
                     vision_rescued += 1
             if not members:
                 dropped['women_untyped' if women_tag else 'no_tag_section'] += 1
+                continue
+            jeans = vision_candidates.is_jeans(tag_meta, p['tids'], title)
+            if (not brand and v and not jeans
+                    and (published_ids is None or iid not in published_ids)):
+                # vision was asked and still found no brand: keep it off the site
+                dropped['no_brand'] += 1
                 continue
             if moved:
                 vision_moved += 1
