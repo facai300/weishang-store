@@ -347,6 +347,7 @@ def main():
             members = []
             women_tag = False
             moved = False
+            rescued = False
             if src.get('leafBy') == 'brand':
                 leaf_name = brand or 'Other'
                 secid = src.get('targetSection') or 'bags'
@@ -389,6 +390,7 @@ def main():
                         leaf_name = brand or 'Other'
                     members = [(f'{vsec}-{slug(leaf_name)}', leaf_name, vsec)]
                     vision_rescued += 1
+                    rescued = True
             if not members:
                 dropped['women_untyped' if women_tag else 'no_tag_section'] += 1
                 continue
@@ -413,11 +415,26 @@ def main():
                 'leaf': primary[0], 'leafName': primary[1],
                 'leaves': [m[0] for m in members], 'source': src['name'],
             }
+            if rescued:
+                rec['vres'] = True
             items[iid] = rec
             for lid, leaf_name, secid in members:
                 leaves[lid]['section'] = secid
                 leaves[lid]['name'] = leaf_name
                 leaves[lid]['items'].append(iid)
+
+    # A leaf that exists only because vision rescued items must be substantial;
+    # otherwise those items stay unlisted instead of making a one-item tile.
+    tiny = [lid for lid, m in leaves.items()
+            if m['items'] and len(m['items']) < 50
+            and all(items.get(i, {}).get('vres') for i in m['items'])]
+    for lid in tiny:
+        for iid in leaves[lid]['items']:
+            if items.pop(iid, None) is not None:
+                dropped['vision_leaf_small'] += 1
+        leaves.pop(lid, None)
+    if tiny:
+        print(f'  vision leaves dropped (<50): {len(tiny)}', flush=True)
 
     name_to_id = {cfg['name']: sid for sid, cfg in src_cfg.items()}
     title_sources = {sid for sid, cfg in src_cfg.items() if cfg.get('dedupe_title')}
