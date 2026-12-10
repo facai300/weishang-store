@@ -4,7 +4,9 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import translate  # noqa: E402
@@ -20,6 +22,7 @@ def main():
     ap.add_argument('--batch', type=int, default=20)
     ap.add_argument('--max-batches', type=int, default=0)
     ap.add_argument('--deadline', type=int, default=0)
+    ap.add_argument('--workers', type=int, default=6)
     ap.add_argument('--work-dir', default=os.path.join(ROOT, '.work'))
     args = ap.parse_args()
 
@@ -45,23 +48,32 @@ def main():
     print(f'lang={args.lang} cached={len(index)} missing={len(missing)}', flush=True)
 
     started = time.time()
-    done = 0
-    for n in range(0, len(missing), args.batch):
-        if args.max_batches and done >= args.max_batches:
-            break
+    lock = threading.Lock()
+    state = {'done': 0, 'stop': False}
+    batches = [missing[n:n + args.batch] for n in range(0, len(missing), args.batch)]
+    if args.max_batches:
+        batches = batches[:args.max_batches]
+
+    def work(chunk):
+        if state['stop']:
+            return
         if args.deadline and time.time() - started > args.deadline:
-            print('deadline reached', flush=True)
-            break
-        chunk = missing[n:n + args.batch]
-        out = translate.translate_batch(args.lang, [t for _, t in chunk], None)
+            state['stop'] = True
+            return
+        out = translate.translate_batch(args.lang, [t[:400] for _, t in chunk], None)
         if out is None:
-            continue
-        for (h, _t), val in zip(chunk, out):
-            index[h] = val
-        done += 1
-        if done % 50 == 0:
-            translate.save_index(args.lang, index)
-            print(f'  {args.lang}: batches={done} cached={len(index)}', flush=True)
+            return
+        with lock:
+            for (h, _t), val in zip(chunk, out):
+                index[h] = val
+            state['done'] += 1
+            if state['done'] % 20 == 0:
+                translate.save_index(args.lang, index)
+                print(f"  {args.lang}: batches={state['done']} cached={len(index)}", flush=True)
+
+    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
+        list(ex.map(work, batches))
+    done = state['done']
     translate.save_index(args.lang, index)
     print(json.dumps({'lang': args.lang, 'cached': len(index), 'batches': done,
                       'seconds': int(time.time() - started)}))

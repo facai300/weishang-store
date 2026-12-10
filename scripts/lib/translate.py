@@ -85,7 +85,7 @@ def translate_batch(lang, batch, session):
     import requests
     session = session or requests.Session()
     for model in MODELS:
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 return _post(model, lang, batch, session)
             except PermissionError:
@@ -94,8 +94,8 @@ def translate_batch(lang, batch, session):
                 delay = 2 ** attempt
                 m = re.search(r'retry=(\d+)', str(e))
                 if m:
-                    delay = min(60, max(delay, int(m.group(1))))
-                if attempt == 2 and model == MODELS[-1]:
+                    delay = min(20, max(delay, int(m.group(1))))
+                if attempt == 1 and model == MODELS[-1]:
                     print(f'  translate fail: {e}', flush=True)
                     return None
                 time.sleep(delay)
