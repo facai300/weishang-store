@@ -15,7 +15,7 @@ LANGS = {
     'en': 'English', 'ja': 'Japanese', 'ko': 'Korean', 'es': 'Spanish',
     'fr': 'French', 'de': 'German', 'ru': 'Russian', 'ar': 'Arabic',
 }
-MODELS = ['glm-4-flash', 'glm-4.5-flash', 'glm-4-air']
+MODELS = ['glm-4.5-flash', 'glm-4-flash', 'glm-4-air']
 BASE = 'https://open.bigmodel.cn/api/paas/v4'
 
 
