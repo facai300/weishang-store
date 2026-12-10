@@ -45,6 +45,11 @@ def main():
     print(f'source titles={len(titles)}', flush=True)
 
     index = translate.load_index(args.lang)
+    bad = [h for h, v in index.items() if not translate.valid(args.lang, v)]
+    for h in bad:
+        index.pop(h, None)
+    if bad:
+        print(f'purged invalid translations={len(bad)}', flush=True)
     missing = [(h, t) for h, t in titles.items() if h not in index]
     print(f'lang={args.lang} cached={len(index)} missing={len(missing)}', flush=True)
 

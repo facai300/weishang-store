@@ -27,6 +27,26 @@ def title_hash(title):
     return hashlib.sha1(((title or '').strip() + '|v1').encode()).hexdigest()
 
 
+import re as _re
+
+_SCRIPTS = {
+    'ja': _re.compile(r'[\u3040-\u30ff]'),
+    'ko': _re.compile(r'[\uac00-\ud7af]'),
+    'ru': _re.compile(r'[\u0400-\u04ff]'),
+    'ar': _re.compile(r'[\u0600-\u06ff]'),
+}
+_CJK = _re.compile(r'[\u4e00-\u9fff]')
+
+
+def valid(lang, value):
+    v = (value or '').strip()
+    if not v:
+        return False
+    if lang in ('ja', 'ko', 'ru', 'ar'):
+        return bool(_SCRIPTS[lang].search(v))
+    return not _CJK.search(v) and not _SCRIPTS['ru'].search(v) and not _SCRIPTS['ar'].search(v)
+
+
 def index_key(lang):
     return f'translate/v1/{lang}/index.json.gz'
 
