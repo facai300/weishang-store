@@ -52,9 +52,11 @@ def _post(model, lang, batch, session):
         'messages': [{
             'role': 'user',
             'content': (
-                f'Translate each product title into {LANGS[lang]}. Keep brand names, model '
-                'numbers and sizes unchanged. Return JSON: {"t": ["...", "..."]} with exactly '
-                f'{len(batch)} strings in the same order.\n' + json.dumps(batch, ensure_ascii=False)
+                f'Translate each product title into {LANGS[lang]}. Every output string must be '
+                f'written only in {LANGS[lang]}; do not leave Chinese characters. Keep brand '
+                'names, model numbers and sizes unchanged. Return JSON: {"t": ["...", "..."]} '
+                f'with exactly {len(batch)} strings in the same order.\n'
+                + json.dumps(batch, ensure_ascii=False)
             ),
         }],
         'temperature': 0,

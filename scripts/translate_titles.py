@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import translate  # noqa: E402
 from lib import vision_candidates  # noqa: E402
+from lib.classify import is_non_product  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -19,10 +20,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--lang', required=True)
     ap.add_argument('--sources', default='muzi')
-    ap.add_argument('--batch', type=int, default=20)
+    ap.add_argument('--batch', type=int, default=10)
     ap.add_argument('--max-batches', type=int, default=0)
     ap.add_argument('--deadline', type=int, default=0)
-    ap.add_argument('--workers', type=int, default=6)
+    ap.add_argument('--workers', type=int, default=10)
     ap.add_argument('--work-dir', default=os.path.join(ROOT, '.work'))
     args = ap.parse_args()
 
@@ -38,7 +39,7 @@ def main():
         items, _tags = vision_candidates.load_raw(sid, args.work_dir)
         for it in items:
             title = (it.get('title') or '').strip()
-            if not title:
+            if not title or is_non_product(title):
                 continue
             titles.setdefault(translate.title_hash(title), title)
     print(f'source titles={len(titles)}', flush=True)
@@ -63,6 +64,8 @@ def main():
         out = translate.translate_batch(args.lang, [t[:400] for _, t in chunk], None)
         if out is None:
             return
+        if any(any('\u4e00' <= ch <= '\u9fff' for ch in v) for v in out):
+            return  # model answered in Chinese; retry in a later run
         with lock:
             for (h, _t), val in zip(chunk, out):
                 index[h] = val
