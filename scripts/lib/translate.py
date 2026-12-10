@@ -15,7 +15,7 @@ LANGS = {
     'en': 'English', 'ja': 'Japanese', 'ko': 'Korean', 'es': 'Spanish',
     'fr': 'French', 'de': 'German', 'ru': 'Russian', 'ar': 'Arabic',
 }
-MODELS = ['glm-4.5-flash', 'glm-4-flash', 'glm-4-air']
+MODELS = ['glm-4-flash', 'glm-4.5-flash', 'glm-4-air']
 BASE = 'https://open.bigmodel.cn/api/paas/v4'
 
 
@@ -97,7 +97,12 @@ def _post(model, lang, batch, session):
     m = re.search(r'\{.*\}', content or '', re.S)
     if not m:
         raise ValueError('no json')
-    out = json.loads(m.group(0)).get('t') or []
+    raw = m.group(0).replace(',]', ']').replace(',}', '}')
+    try:
+        out = json.loads(raw).get('t') or []
+    except json.JSONDecodeError:
+        arr = re.search(r'\[.*\]', raw, re.S)
+        out = json.loads(arr.group(0)) if arr else []
     if len(out) != len(batch):
         raise ValueError(f'length {len(out)} != {len(batch)}')
     return [str(x) for x in out]
