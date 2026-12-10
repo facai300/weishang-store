@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Turn a build plan into the Pages catalog plus versioned R2 shards."""
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -12,6 +13,38 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.brands import load_registry  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LEAF_NAMES = json.load(open(os.path.join(ROOT, 'data', 'leaf_names.json'), encoding='utf-8'))
+I18N_LANGS = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'ar']
+CJK = re.compile(r'[\u3000-\u9fff\uff00-\uffef]+')
+
+
+def title_hash(title):
+    return hashlib.sha1(((title or '').strip() + '|v1').encode()).hexdigest()
+
+
+def leaf_names(leaf_id, zh_name):
+    table = LEAF_NAMES['types'].get(leaf_id)
+    if table:
+        names = dict(table)
+        names['zh'] = zh_name
+        return names
+    latin = ' '.join(CJK.sub(' ', zh_name or '').split()) or zh_name or ''
+    kw = LEAF_NAMES.get('keywords') or {}
+    hit = next((k for k in sorted(kw, key=len, reverse=True) if k in (zh_name or '')), '')
+    if hit:
+        en_word = kw[hit]['en'].lower()
+        names = {}
+        for lang in I18N_LANGS:
+            word = kw[hit][lang]
+            if en_word and en_word in latin.lower():
+                names[lang] = (latin if lang == 'en'
+                               else re.sub(re.escape(en_word), word, latin, flags=re.I))
+            else:
+                names[lang] = f'{latin} {word}'.strip()
+        names['zh'] = zh_name
+        return names
+    return {lang: latin for lang in ['zh'] + I18N_LANGS}
+
 SHARD_COUNT = 256
 SEARCH_SHARDS = 32
 CHUNK = 50
@@ -121,6 +154,7 @@ def main():
     os.makedirs(os.path.join(out, 'leaves'), exist_ok=True)
 
     # leaves, in plan order
+    leaf_members = {}
     leaves_by_section = defaultdict(list)
     for leaf in plan['leaves']:
         members = [by_id[i] for i in leaf_ids(plan, leaf['id']) if i in by_id]
@@ -134,8 +168,10 @@ def main():
             chunks.append(f'catalog/leaves/{fname}')
         brands = Counter(x.get('brand') for x in members if x.get('brand'))
         cover = pick_cover(members)
+        leaf_members[leaf['id']] = members
         leaves_by_section[leaf['section']].append({
-            'id': leaf['id'], 'name': leaf['name'], 'count': len(members),
+            'id': leaf['id'], 'name': leaf['name'],
+            'names': leaf_names(leaf['id'], leaf['name']), 'count': len(members),
             'cover': cover['image'] if cover else '',
             'coverClean': cover.get('cleanImage', '') if cover else '',
             'chunks': chunks,
@@ -151,7 +187,10 @@ def main():
         if sid != 'clothing':
             ls.sort(key=lambda x: -x['count'])
         display = (name_cfg.get(sid) or {}).get('name') or SECTION_NAMES.get(sid, sid.title())
-        sections.append({'id': sid, 'name': display,
+        sec_names = dict(LEAF_NAMES['sections'].get(sid) or {})
+        sec_names['zh'] = (name_cfg.get(sid) or {}).get('nameCn') or sec_names.get('zh') or display
+        sec_names.setdefault('en', display)
+        sections.append({'id': sid, 'name': display, 'names': sec_names,
                          'nameCn': (name_cfg.get(sid) or {}).get('nameCn', ''), 'leaves': ls})
 
     total = len(by_id)
@@ -203,6 +242,7 @@ def main():
                                              encoding='utf-8'), ensure_ascii=False)
 
     write_shards(items, args.build_id, args.asset_base, r2_enabled, args.work_dir)
+    write_i18n(items, leaf_members, args, r2_enabled, reg)
     write_published_ids(items, r2_enabled)
     print(f"FINALIZE items={total} sections={len(sections)} "
           f"leaves={meta['leaves']} brands={len(brand_rows)} build={args.build_id}")
@@ -255,6 +295,58 @@ def write_published_ids(items, r2_enabled):
     for sid, ids in by_src.items():
         r2.put_json_gz(f'catalog/published-ids/{sid}.json.gz', sorted(ids))
     print('PUBLISHED-IDS', {k: len(v) for k, v in by_src.items()})
+
+
+def load_translations(lang):
+    from lib import r2
+    key = f'translate/v1/{lang}/index.json.gz'
+    try:
+        if r2.r2_enabled() and r2.exists(key):
+            return r2.get_json_gz(key) or {}
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
+
+
+def write_i18n(items, leaf_members, args, r2_enabled, reg):
+    """Per-language title packs in R2; nothing is added to Pages."""
+    if not r2_enabled:
+        return
+    from lib import r2
+    prefix = f'catalog/v/{args.build_id}'
+    recent = sorted(items, key=lambda x: -(x.get('ts') or 0))
+
+    def lite_t(it, idx):
+        row = lite(it)
+        t = idx.get(title_hash(it.get('title')))
+        if t:
+            row['t'] = t
+        return row
+
+    for lang in I18N_LANGS:
+        idx = load_translations(lang)
+        if not idx:
+            continue
+        leaf_count = 0
+        for leaf_id, members in leaf_members.items():
+            pack = {}
+            for it in members:
+                t = idx.get(title_hash(it.get('title')))
+                if t:
+                    pack[it['id']] = t
+            if pack:
+                leaf_count += 1
+                r2.put_json_gz(f'{prefix}/titles/{lang}/{leaf_id}.json.gz', pack)
+        r2.put_json_gz(f'{prefix}/feed/{lang}.json.gz',
+                       [lite_t(x, idx) for x in recent[:args.feed_size]])
+        r2.put_json_gz(f'{prefix}/search-boot/{lang}.json.gz',
+                       [lite_t(x, idx) for x in recent[:args.search_boot]])
+        buckets = defaultdict(list)
+        for it in items:
+            buckets[fvn(it['id']) % SEARCH_SHARDS].append(lite_t(it, idx))
+        for n in range(SEARCH_SHARDS):
+            r2.put_json_gz(f'{prefix}/search/{lang}/{n:02x}.json.gz', buckets.get(n, []))
+        print(f'I18N {lang} translated={len(idx)} leaves={leaf_count}', flush=True)
 
 
 def write_shards(items, build_id, asset_base, r2_enabled, work_dir):

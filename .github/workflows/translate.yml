@@ -1,0 +1,56 @@
+name: translate
+
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: 'comma list: en,ja,ko,es,fr,de,ru,ar or "all"'
+        default: 'en'
+      sources:
+        description: 'source ids (csv)'
+        default: 'muzi'
+      deadline:
+        description: 'seconds per language job'
+        default: '18000'
+
+permissions:
+  contents: read
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lang: [en, ja, ko, es, fr, de, ru, ar]
+    steps:
+      - name: Selected?
+        id: pick
+        run: |
+          if [ "${{ inputs.langs }}" = "all" ] || echo ",${{ inputs.langs }}," | grep -q ",${{ matrix.lang }},"; then
+            echo "go=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=0" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.pick.outputs.go == '1'
+      - uses: actions/setup-python@v5
+        if: steps.pick.outputs.go == '1'
+        with:
+          python-version: '3.12'
+      - if: steps.pick.outputs.go == '1'
+        run: python3 -m pip install --no-cache-dir requests boto3
+      - name: Translate titles to ${{ matrix.lang }}
+        if: steps.pick.outputs.go == '1'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+        run: |
+          python3 scripts/translate_titles.py --lang "${{ matrix.lang }}" \
+            --sources "${{ inputs.sources }}" --deadline "${{ inputs.deadline }}" \
+            --work-dir .work || echo "translate_exit=$?"

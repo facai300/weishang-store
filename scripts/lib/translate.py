@@ -1,0 +1,102 @@
+"""Batch title translation with GLM text models, cached in R2.
+
+One index per language (hash -> translation) keeps publishing fast: the
+finalize step reads 9 small files instead of hundreds of thousands of
+objects.
+"""
+import hashlib
+import json
+import os
+import re
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LANGS = {
+    'en': 'English', 'ja': 'Japanese', 'ko': 'Korean', 'es': 'Spanish',
+    'fr': 'French', 'de': 'German', 'ru': 'Russian', 'ar': 'Arabic',
+}
+MODELS = ['glm-4-flash', 'glm-4.5-flash', 'glm-4-air']
+BASE = 'https://open.bigmodel.cn/api/paas/v4'
+
+
+def enabled():
+    return bool(os.environ.get('ZHIPU_API_KEY'))
+
+
+def title_hash(title):
+    return hashlib.sha1(((title or '').strip() + '|v1').encode()).hexdigest()
+
+
+def index_key(lang):
+    return f'translate/v1/{lang}/index.json.gz'
+
+
+def load_index(lang):
+    from . import r2
+    try:
+        if r2.r2_enabled() and r2.exists(index_key(lang)):
+            return r2.get_json_gz(index_key(lang)) or {}
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
+
+
+def save_index(lang, index):
+    from . import r2
+    r2.put_json_gz(index_key(lang), index)
+
+
+def _post(model, lang, batch, session):
+    body = {
+        'model': model,
+        'messages': [{
+            'role': 'user',
+            'content': (
+                f'Translate each product title into {LANGS[lang]}. Keep brand names, model '
+                'numbers and sizes unchanged. Return JSON: {"t": ["...", "..."]} with exactly '
+                f'{len(batch)} strings in the same order.\n' + json.dumps(batch, ensure_ascii=False)
+            ),
+        }],
+        'temperature': 0,
+        'response_format': {'type': 'json_object'},
+    }
+    r = session.post(f'{BASE}/chat/completions', json=body, timeout=90,
+                     headers={'Authorization': f"Bearer {os.environ['ZHIPU_API_KEY']}"})
+    if r.status_code in (401, 403):
+        raise PermissionError(f'HTTP {r.status_code}')
+    if r.status_code in (429, 500, 502, 503, 504):
+        wait = r.headers.get('Retry-After') or ''
+        raise RuntimeError(f'HTTP {r.status_code} retry={wait}')
+    r.raise_for_status()
+    j = r.json()
+    content = j['choices'][0]['message']['content']
+    if isinstance(content, list):
+        content = ''.join(c.get('text', '') for c in content)
+    m = re.search(r'\{.*\}', content or '', re.S)
+    if not m:
+        raise ValueError('no json')
+    out = json.loads(m.group(0)).get('t') or []
+    if len(out) != len(batch):
+        raise ValueError(f'length {len(out)} != {len(batch)}')
+    return [str(x) for x in out]
+
+
+def translate_batch(lang, batch, session):
+    import requests
+    session = session or requests.Session()
+    for model in MODELS:
+        for attempt in range(3):
+            try:
+                return _post(model, lang, batch, session)
+            except PermissionError:
+                raise
+            except Exception as e:  # noqa: BLE001
+                delay = 2 ** attempt
+                m = re.search(r'retry=(\d+)', str(e))
+                if m:
+                    delay = min(60, max(delay, int(m.group(1))))
+                if attempt == 2 and model == MODELS[-1]:
+                    print(f'  translate fail: {e}', flush=True)
+                    return None
+                time.sleep(delay)
+    return None

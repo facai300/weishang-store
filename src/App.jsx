@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { Routes, Route, Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import Fuse from 'fuse.js'
+import { LANGS, t, useLang, leafLabel, sectionLabel } from './i18n'
 
 const json = (url) =>
   fetch(url).then((r) => {
@@ -13,9 +14,22 @@ let feedPromise
 let searchLitePromise
 const chunkCache = new Map()
 const productPromises = new Map()
+const feedPromises = new Map()
+const searchPromises = new Map()
 
 const getManifest = () => (manifestPromise ||= json('/catalog/manifest.json'))
 const getFeed = () => (feedPromise ||= json('/catalog/feed.json'))
+const getFeedLang = (manifest, lang) => {
+  const base = assetBase(manifest)
+  const build = manifest?.buildId || ''
+  if (lang === 'zh' || !base || !build) return getFeed()
+  const key = `feed:${build}:${lang}`
+  if (!feedPromises.has(key)) {
+    feedPromises.set(key, json(`${base}/catalog/v/${build}/feed/${lang}.json.gz?v=${encodeURIComponent(build)}`)
+      .catch(() => getFeed()))
+  }
+  return feedPromises.get(key)
+}
 const getSearchLite = () => (searchLitePromise ||= json('/catalog/search-lite.json'))
 const fromLite = (x) => (x.id ? x : {
   id: x.i, title: x.t, titleShort: x.t, brand: x.b, leafName: x.l,
@@ -54,12 +68,25 @@ const getProduct = (id, manifest) => {
 
 const imgUrl = (p) => (p?.startsWith('http') ? p : `/${String(p || '').replace(/^\/+/, '')}`)
 
-const SECTION_EN = {
-  footwear: 'Footwear', clothing: 'Clothing', bags: 'Bags', watches: 'Watches', accessories: 'Accessories',
+const LangCtx = createContext(['zh', () => {}])
+const useL = () => useContext(LangCtx)
+
+const titleCache = new Map()
+const getTitles = (manifest, lang, leafId) => {
+  const base = assetBase(manifest)
+  const build = manifest?.buildId || ''
+  if (!leafId || lang === 'zh' || !base || !build) return Promise.resolve({})
+  const key = `${build}:${lang}:${leafId}`
+  if (!titleCache.has(key)) {
+    titleCache.set(key, json(`${base}/catalog/v/${build}/titles/${lang}/${leafId}.json.gz?v=${encodeURIComponent(build)}`)
+      .catch(() => ({})))
+  }
+  return titleCache.get(key)
 }
-const TYPE_EN = {
-  围巾: 'Scarves', 眼镜: 'Eyewear', 首饰: 'Jewelry', 帽子: 'Hats', 毯子: 'Blankets', 包: 'Bags',
-}
+
+const mergeTitles = (map) => (items) => (map && Object.keys(map).length
+  ? items.map((x) => (map[x.id] ? { ...x, title: map[x.id], titleShort: map[x.id] } : x))
+  : items)
 
 function CleanImage({ item, className = '', alt = '', loading = 'lazy', ...rest }) {
   const fallback = imgUrl(item?.image || item?.cover)
@@ -108,18 +135,45 @@ function useManifest() {
   return manifest
 }
 
-function useFeed() {
+function useFeed(manifest, lang) {
   const [items, setItems] = useState(null)
   useEffect(() => {
-    getFeed().then(setItems).catch(() => setItems([]))
-  }, [])
+    if (!manifest) return
+    let alive = true
+    getFeedLang(manifest, lang)
+      .then((rows) => alive && setItems((rows || []).map(fromLite)))
+      .catch(() => alive && setItems([]))
+    return () => { alive = false }
+  }, [manifest, lang])
   return items
 }
 
-function useSearchLite() {
+function useSearchLite(manifest, lang) {
   const [items, setItems] = useState(null)
   useEffect(() => {
     let alive = true
+    if (!manifest) return undefined
+    const base = assetBase(manifest)
+    const build = manifest?.buildId
+    if (lang !== 'zh' && base && build) {
+      const bootUrl = `${base}/catalog/v/${build}/search-boot/${lang}.json.gz?v=${encodeURIComponent(build)}`
+      json(bootUrl).then((rows) => alive && setItems((rows || []).map(fromLite))).catch(() => {
+        getSearchLite().then((rows) => alive && setItems((rows || []).map(fromLite))).catch(() => alive && setItems([]))
+      })
+      const jobs = []
+      for (let n = 0; n < 32; n++) {
+        const shard = n.toString(16).padStart(2, '0')
+        jobs.push(json(`${base}/catalog/v/${build}/search/${lang}/${shard}.json.gz?v=${encodeURIComponent(build)}`)
+          .catch(() => []))
+      }
+      Promise.all(jobs).then((parts) => {
+        if (!alive) return
+        const seen = new Map()
+        for (const row of parts.flat()) if (!seen.has(row.i)) seen.set(row.i, fromLite(row))
+        if (seen.size) setItems([...seen.values()])
+      }).catch(() => {})
+      return () => { alive = false }
+    }
     getSearchLite()
       .then((rows) => alive && setItems((rows || []).map(fromLite)))
       .catch(() => alive && setItems([]))
@@ -141,7 +195,7 @@ function useSearchLite() {
       }).catch(() => {})
     }).catch(() => {})
     return () => { alive = false }
-  }, [])
+  }, [manifest, lang])
   return items
 }
 
@@ -166,51 +220,79 @@ function findLeaf(manifest, leafId) {
   return null
 }
 
+function LanguageMenu() {
+  const [lang, setLang] = useL()
+  const [open, setOpen] = useState(false)
+  const current = LANGS.find((l) => l.code === lang)
+  return (
+    <div className="lang-menu">
+      <button className="icon-btn lang-btn" onClick={() => setOpen((v) => !v)} aria-label={t(lang, 'language')}>
+        🌐 {current?.code?.toUpperCase()}
+      </button>
+      {open ? (
+        <div className="lang-pop" onClick={() => setOpen(false)}>
+          {LANGS.map((l) => (
+            <button key={l.code} className={l.code === lang ? 'active' : ''} onClick={() => setLang(l.code)}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function TopBar({ title, back, right }) {
   const navigate = useNavigate()
+  const [lang] = useL()
   return (
     <header className="topbar">
       {back ? (
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="返回">‹</button>
+        <button className="icon-btn" onClick={() => navigate(-1)} aria-label={t(lang, 'back')}>‹</button>
       ) : null}
-      <div className="topbar-title">{title || '精选货源'}</div>
-      <div className="topbar-right">{right}</div>
+      <div className="topbar-title">{title || t(lang, 'storeName')}</div>
+      <div className="topbar-right"><LanguageMenu />{right}</div>
     </header>
   )
 }
 
 function SearchButton() {
+  const [lang] = useL()
   return (
-    <Link className="icon-btn" to="/search" aria-label="搜索">⌕</Link>
+    <Link className="icon-btn" to="/search" aria-label={t(lang, 'search')}>⌕</Link>
   )
 }
 
 function LeafTile({ leaf }) {
+  const [lang] = useL()
+  const label = leafLabel(leaf, lang)
   return (
     <Link to={`/leaf/${leaf.id}`} className="leaf-tile">
       <div className="thumb">
-        <CleanImage item={{ image: leaf.cover, cleanImage: leaf.coverClean, title: leaf.name }} />
+        <CleanImage item={{ image: leaf.cover, cleanImage: leaf.coverClean, title: label }} />
       </div>
-      <div className="leaf-name">{leaf.name}</div>
+      <div className="leaf-name">{label}</div>
       <div className="leaf-count">{leaf.count}</div>
     </Link>
   )
 }
 
-function ProductCard({ item }) {
+function ProductCard({ item, titles }) {
+  const title = (titles && titles[item.id]) || item.titleShort || item.title
   return (
     <Link to={`/product/${item.id}`} className="product-card">
       <div className="thumb">
         <CleanImage item={item} loading="lazy" />
       </div>
       <div className="product-body">
-        <div className="product-title">{item.titleShort || item.title}</div>
+        <div className="product-title">{title}</div>
       </div>
     </Link>
   )
 }
 
 function FeedCard({ item }) {
+  const [lang] = useL()
   const share = async (e) => {
     e.preventDefault()
     e.stopPropagation()
@@ -222,7 +304,7 @@ function FeedCard({ item }) {
       <div className="thumb">
         <CleanImage item={item} loading="lazy" />
       </div>
-      <button className="feed-share" onClick={share} aria-label="分享">↗</button>
+      <button className="feed-share" onClick={share} aria-label={t(lang, 'share')}>↗</button>
       <div className="feed-card-body">
         <div className="feed-title">{item.titleShort || item.title}</div>
       </div>
@@ -231,12 +313,13 @@ function FeedCard({ item }) {
 }
 
 function Home({ manifest, onContact }) {
-  const items = useFeed()
+  const [lang] = useL()
+  const items = useFeed(manifest, lang)
   const [tab, setTab] = useState('all')
   const [visible, setVisible] = useState(30)
   useEffect(() => { setVisible(30) }, [tab])
-  if (!manifest) return <div className="loading">加载中…</div>
-  if (manifest.error) return <div className="notice">目录加载失败，请检查 /catalog/manifest.json</div>
+  if (!manifest) return <div className="loading">{t(lang, 'loading')}</div>
+  if (manifest.error) return <div className="notice">{t(lang, 'manifestError')}</div>
   const feed = items || []
   const showFeed = tab === 'all' || tab === 'new'
   const shown = showFeed ? feed.slice(0, visible) : []
@@ -245,18 +328,18 @@ function Home({ manifest, onContact }) {
     <>
       <PdpTopBar storeName={manifest.store?.name} onContact={onContact} />
       <CategoryHero
-        title={manifest.store?.name || '精选货源'}
+        title={manifest.store?.name || t(lang, 'storeName')}
         cn
         kicker="WEIXIANG ALBUM SELECT"
         items={heroImgs}
-        action={<button className="home-openapp" onClick={onContact}>打开APP</button>}
+        action={<button className="home-openapp" onClick={onContact}>{t(lang, 'openApp')}</button>}
       />
 
       {manifest.sections.map((section) => (
         <section className="section" key={section.id}>
           <Link className="section-head section-link" to={`/section/${section.id}`}>
-            <h2>{section.name}</h2>
-            <span>{section.leaves.reduce((a, l) => a + l.count, 0)} 件 · 查看全部 →</span>
+            <h2>{sectionLabel(section, lang)}</h2>
+            <span>{section.leaves.reduce((a, l) => a + l.count, 0)} {t(lang, 'items')} · {t(lang, 'viewAll')} →</span>
           </Link>
           <div className="leaf-grid">
             {section.leaves.map((leaf) => <LeafTile key={leaf.id} leaf={leaf} />)}
@@ -277,11 +360,11 @@ function Home({ manifest, onContact }) {
             </div>
             {visible < feed.length ? (
               <button className="load-more" onClick={() => setVisible((v) => v + 30)}>
-                加载更多（{shown.length}/{feed.length}）
+                {t(lang, 'loadMore')}（{shown.length}/{feed.length}）
               </button>
             ) : null}
           </>
-        ) : <div className="empty">暂无{tab === 'video' ? '视频' : '图集'}内容</div>}
+        ) : <div className="empty">{t(lang, 'feedEmpty')}</div>}
       </section>
     </>
   )
@@ -289,6 +372,8 @@ function Home({ manifest, onContact }) {
 
 function LeafPage({ manifest }) {
   const { leafId } = useParams()
+  const [lang] = useL()
+  const [titles, setTitles] = useState({})
   const leaf = useMemo(() => findLeaf(manifest, leafId), [manifest, leafId])
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(0)
@@ -346,28 +431,36 @@ function LeafPage({ manifest }) {
     setLoading(false)
   }
 
-  if (!manifest) return <div className="loading">加载中…</div>
-  if (!leaf) return <div className="notice">分类不存在</div>
+  useEffect(() => {
+    if (!leaf || !manifest) return undefined
+    let alive = true
+    getTitles(manifest, lang, leaf.id).then((map) => alive && setTitles(map || {}))
+    return () => { alive = false }
+  }, [leaf, lang, manifest])
 
-  const latin = /^[A-Za-z0-9 .&'-]+$/.test(leaf.name)
+  if (!manifest) return <div className="loading">{t(lang, 'loading')}</div>
+  if (!leaf) return <div className="notice">{t(lang, 'missingLeaf')}</div>
+
+  const label = leafLabel(leaf, lang)
+  const latin = /^[A-Za-z0-9 .&'-]+$/.test(label)
 
   return (
     <>
-      <TopBar title={`${leaf.name} · ${leaf.count}`} back right={<SearchButton />} />
+      <TopBar title={`${label} · ${leaf.count}`} back right={<SearchButton />} />
       <CategoryHero
-        title={leaf.name}
+        title={label}
         cn={!latin}
-        kicker={`${leaf.section?.name || ''} COLLECTION`}
-        meta={`${leaf.count} 件商品${TYPE_EN[leaf.name] ? ` · ${TYPE_EN[leaf.name]}` : ''}`}
+        kicker={`${sectionLabel(leaf.section, lang)} ${t(lang, 'collection')}`}
+        meta={`${leaf.count} ${t(lang, 'goods')}`}
         items={items}
       />
       <div className="leaf-toolbar">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`在${leaf.name}中搜索`} />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`${t(lang, 'searchIn')} ${label}`} />
       </div>
       {brands.length > 1 ? (
         <div className="brand-chips">
           <button className={`brand-chip${brand === '' ? ' active' : ''}`} onClick={() => setBrand('')}>
-            全部 {leaf.count}
+            {t(lang, 'all')} {leaf.count}
           </button>
           {brands.map((b) => (
             <button key={b.name} className={`brand-chip${brand === b.name ? ' active' : ''}`} onClick={() => setBrand(b.name)}>
@@ -377,12 +470,12 @@ function LeafPage({ manifest }) {
         </div>
       ) : null}
       <div className="product-grid">
-        {visible.map((item) => <ProductCard key={item.id} item={item} />)}
+        {visible.map((item) => <ProductCard key={item.id} item={item} titles={titles} />)}
       </div>
-      {visible.length === 0 && !loading ? <div className="empty">没有匹配商品</div> : null}
+      {visible.length === 0 && !loading ? <div className="empty">{t(lang, 'noMatch')}</div> : null}
       {loaded < leaf.chunks.length ? (
         <button className="load-more" onClick={loadMore} disabled={loading}>
-          {loading ? '加载中…' : `加载更多（${items.length}/${leaf.count}）`}
+          {loading ? t(lang, 'loading') : `${t(lang, 'loadMore')}（${items.length}/${leaf.count}）`}
         </button>
       ) : null}
     </>
@@ -390,19 +483,20 @@ function LeafPage({ manifest }) {
 }
 
 function PdpTopBar({ storeName, onContact }) {
+  const [lang] = useL()
   return (
     <header className="pdp-topbar">
       <div className="pdp-top-left">
-        <Link className="pdp-topitem" to="/">☰ <span>类别</span></Link>
-        <Link className="pdp-topitem" to="/search">⌕ <span>搜索</span></Link>
+        <Link className="pdp-topitem" to="/">☰ <span>{t(lang, 'category')}</span></Link>
+        <Link className="pdp-topitem" to="/search">⌕ <span>{t(lang, 'search')}</span></Link>
       </div>
       <div className="pdp-brand">
-        <span className="pdp-logo">精</span>
-        <span>{storeName || '精选货源'}</span>
+        <span className="pdp-logo">{(storeName || t(lang, 'storeName'))[0]}</span>
+        <span>{storeName || t(lang, 'storeName')}</span>
       </div>
       <div className="pdp-top-right">
-        <span className="pdp-globe">◎</span>
-        <button className="pdp-signin" onClick={onContact}>联系</button>
+        <LanguageMenu />
+        <button className="pdp-signin" onClick={onContact}>{t(lang, 'contact')}</button>
       </div>
     </header>
   )
@@ -410,14 +504,25 @@ function PdpTopBar({ storeName, onContact }) {
 
 function ProductPage({ manifest, onContact }) {
   const { id } = useParams()
+  const [lang] = useL()
   const { loading, item } = useProduct(id, manifest)
   const [active, setActive] = useState(0)
   const [shared, setShared] = useState(false)
+  const [translated, setTranslated] = useState('')
 
-  useEffect(() => { setActive(0) }, [id])
+  useEffect(() => { setActive(0); setTranslated('') }, [id])
 
-  if (loading) return <div className="loading">加载中…</div>
-  if (!item) return <div className="notice">商品不存在</div>
+  useEffect(() => {
+    if (!item || !manifest || lang === 'zh') return undefined
+    let alive = true
+    getTitles(manifest, lang, item.leaf).then((map) => {
+      if (alive && map && map[item.id]) setTranslated(map[item.id])
+    })
+    return () => { alive = false }
+  }, [item, lang, manifest])
+
+  if (loading) return <div className="loading">{t(lang, 'loading')}</div>
+  if (!item) return <div className="notice">{t(lang, 'missingProduct')}</div>
 
   const gallery = item.galleryImages?.length ? item.galleryImages : (item.images?.length ? item.images : [item.image])
   const imgs = item.cleanImage ? [item.cleanImage, ...gallery.slice(1)] : gallery
@@ -430,7 +535,7 @@ function ProductPage({ manifest, onContact }) {
   const share = async () => {
     const url = window.location.href
     try {
-      if (navigator.share) await navigator.share({ title: item.title, url })
+      if (navigator.share) await navigator.share({ title: translated || item.title, url })
       else { await navigator.clipboard.writeText(url); setShared(true); setTimeout(() => setShared(false), 1600) }
     } catch { /* user cancelled */ }
   }
@@ -458,26 +563,26 @@ function ProductPage({ manifest, onContact }) {
         </div>
       </div>
       <div className="pdp-info">
-        <div className="pdp-seller">{item.source} · 货源直供</div>
-        <h1>{item.title}</h1>
+        <div className="pdp-seller">{item.source} · {t(lang, 'sourceDirect')}</div>
+        <h1>{translated || item.title}</h1>
         <div className="pdp-actions">
-          <ContactButton contact={manifest?.store?.contact} label="咨询费" className="pdp-consult" />
-          <button className="pdp-share" onClick={share}>{shared ? '已复制' : '分享'}</button>
+          <ContactButton contact={manifest?.store?.contact} label={t(lang, 'consult')} className="pdp-consult" />
+          <button className="pdp-share" onClick={share}>{shared ? t(lang, 'copied') : t(lang, 'share')}</button>
         </div>
         <div className="pdp-store">
           <div className="pdp-avatar">{(manifest?.store?.name || '精')[0]}</div>
           <div className="pdp-store-meta">
-            <b>{manifest?.store?.name || '精选货源'}</b>
-            <span>货源店铺</span>
+            <b>{manifest?.store?.name || t(lang, 'storeName')}</b>
+            <span>{t(lang, 'store')}</span>
           </div>
-          <Link className="pdp-view-store" to="/">查看商店</Link>
+          <Link className="pdp-view-store" to="/">{t(lang, 'viewStore')}</Link>
         </div>
         <div className="pdp-stats-row">
-          <div><span>新的</span><b>0</b></div>
-          <div><span>全部的</span><b>{manifest?.store?.totalItems || 0}</b></div>
-          <div><span>人气</span><b>0</b></div>
+          <div><span>{t(lang, 'newItems')}</span><b>0</b></div>
+          <div><span>{t(lang, 'totalItems')}</span><b>{manifest?.store?.totalItems || 0}</b></div>
+          <div><span>{t(lang, 'popularity')}</span><b>0</b></div>
         </div>
-        <div className="pdp-divider"><span>图形细节</span></div>
+        <div className="pdp-divider"><span>{t(lang, 'details')}</span></div>
         <p className="pdp-desc">{item.description || item.title}</p>
         <div className="pdp-detail-imgs">
           {detailImgs.map((src, k) => (
@@ -493,11 +598,11 @@ function ProductPage({ manifest, onContact }) {
           ))}
         </div>
         <ContactButton contact={manifest?.store?.contact} label="Contact US" className="pdp-contact-us" />
-        <p className="pdp-note">货源来自 {item.source}。图片与描述版权归原供应商所有。</p>
+        <p className="pdp-note">{item.source} · {t(lang, 'sourceNote')}</p>
       </div>
       <button
         className="pdp-whatsapp"
-        aria-label="联系客服"
+        aria-label={t(lang, 'contactService')}
         onClick={() => {
           const wa = (manifest?.store?.contact?.whatsapp || '').replace(/[^\d]/g, '')
           if (wa) window.open(`https://wa.me/${wa}`, '_blank')
@@ -510,6 +615,8 @@ function ProductPage({ manifest, onContact }) {
 
 function SectionPage({ manifest }) {
   const { sectionId } = useParams()
+  const [lang] = useL()
+  const [titles, setTitles] = useState({})
   const section = useMemo(
     () => (manifest?.sections || []).find((s) => s.id === sectionId),
     [manifest, sectionId],
@@ -548,27 +655,40 @@ function SectionPage({ manifest }) {
     setLoading(false)
   }
 
-  if (!manifest) return <div className="loading">加载中…</div>
-  if (!section) return <div className="notice">分类不存在</div>
+  useEffect(() => {
+    if (!section || !manifest || lang === 'zh') { setTitles({}); return undefined }
+    let alive = true
+    Promise.all(section.leaves.map((l) => getTitles(manifest, lang, l.id))).then((maps) => {
+      if (!alive) return
+      const merged = {}
+      for (const m of maps) Object.assign(merged, m || {})
+      setTitles(merged)
+    })
+    return () => { alive = false }
+  }, [section, lang, manifest])
+
+  if (!manifest) return <div className="loading">{t(lang, 'loading')}</div>
+  if (!section) return <div className="notice">{t(lang, 'missingLeaf')}</div>
 
   const total = section.leaves.reduce((a, l) => a + l.count, 0)
+  const secLabel = sectionLabel(section, lang)
   const heroItems = items.length
     ? items
     : section.leaves.map((l) => ({ id: l.id, image: l.cover, cleanImage: l.coverClean, title: l.name }))
 
   return (
     <>
-      <TopBar title={section.name} back right={<SearchButton />} />
+      <TopBar title={secLabel} back right={<SearchButton />} />
       <CategoryHero
-        title={SECTION_EN[section.id] || section.name}
-        kicker={`${section.leaves.length} BRANDS & TYPES`}
-        meta={`${total} 件商品`}
+        title={secLabel}
+        kicker={`${section.leaves.length} ${t(lang, 'category')}`}
+        meta={`${total} ${t(lang, 'goods')}`}
         items={heroItems}
       />
       <section className="section section-sub">
         <div className="section-head">
-          <h2>分类</h2>
-          <span>{section.leaves.length} 个</span>
+          <h2>{t(lang, 'category')}</h2>
+          <span>{section.leaves.length}</span>
         </div>
         <div className="leaf-grid">
           {section.leaves.map((leaf) => <LeafTile key={leaf.id} leaf={leaf} />)}
@@ -576,15 +696,15 @@ function SectionPage({ manifest }) {
       </section>
       <section className="section">
         <div className="section-head">
-          <h2>{section.name}</h2>
+          <h2>{secLabel}</h2>
           <span>{items.length} / {total}</span>
         </div>
         <div className="product-grid">
-          {items.map((item) => <ProductCard key={item.id} item={item} />)}
+          {items.map((item) => <ProductCard key={item.id} item={item} titles={titles} />)}
         </div>
         {round < maxChunks ? (
           <button className="load-more" onClick={loadMore} disabled={loading}>
-            {loading ? '加载中…' : `加载更多（${items.length}/${total}）`}
+            {loading ? t(lang, 'loading') : `${t(lang, 'loadMore')}（${items.length}/${total}）`}
           </button>
         ) : null}
       </section>
@@ -592,8 +712,9 @@ function SectionPage({ manifest }) {
   )
 }
 
-function SearchPage() {
-  const items = useSearchLite()
+function SearchPage({ manifest }) {
+  const [lang] = useL()
+  const items = useSearchLite(manifest, lang)
   const [q, setQ] = useState('')
   const fuse = useMemo(() => new Fuse(items || [], {
     keys: ['title', 'brand', 'leafName'],
@@ -603,34 +724,35 @@ function SearchPage() {
   const results = q.trim() ? fuse.search(q).map((r) => r.item) : []
   return (
     <>
-      <TopBar title="搜索" back />
+      <TopBar title={t(lang, 'search')} back />
       <div className="leaf-toolbar">
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索品牌 / 类型 / 标题" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(lang, 'searchPlaceholder')} />
       </div>
-      {q.trim() && <div className="search-count">{results.length} 个结果</div>}
+      {q.trim() && <div className="search-count">{results.length} {t(lang, 'results')}</div>}
       <div className="product-grid">
         {results.map((item) => <ProductCard key={item.id} item={item} />)}
       </div>
-      {!q.trim() ? <div className="empty">输入关键词开始搜索</div> : null}
+      {!q.trim() ? <div className="empty">{t(lang, 'searchHint')}</div> : null}
     </>
   )
 }
 
-function ContactButton({ contact, label = '联系客服', className = 'btn' }) {
+function ContactButton({ contact, label, className = 'btn' }) {
+  const [lang] = useL()
   const [open, setOpen] = useState(false)
   const whatsapp = (contact?.whatsapp || '').replace(/[^\d]/g, '')
   const href = whatsapp ? `https://wa.me/${whatsapp}` : ''
   return (
     <>
       <button className={className} onClick={() => { if (href) window.open(href, '_blank'); else setOpen(true) }}>
-        {label}
+        {label || t(lang, 'contactService')}
       </button>
       {open ? (
         <div className="modal" onClick={() => setOpen(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <h3>联系客服</h3>
-            <p className="muted">还没有配置联系方式。请在 <code>catalog/manifest.json</code> 的 <code>store.contact</code> 里填写 WhatsApp 或微信号。</p>
-            <button className="btn ghost" onClick={() => setOpen(false)}>知道了</button>
+            <h3>{t(lang, 'contactService')}</h3>
+            <p className="muted">{t(lang, 'noContact')} catalog/manifest.json → store.contact</p>
+            <button className="btn ghost" onClick={() => setOpen(false)}>{t(lang, 'gotIt')}</button>
           </div>
         </div>
       ) : null}
@@ -640,31 +762,33 @@ function ContactButton({ contact, label = '联系客服', className = 'btn' }) {
 
 function BottomNav({ onContact }) {
   const { pathname } = useLocation()
+  const [lang] = useL()
   return (
     <nav className="bottom-nav">
       <Link className={pathname === '/' ? 'active' : ''} to="/">
-        <span className="nav-icon">▦</span><span>类别</span>
+        <span className="nav-icon">▦</span><span>{t(lang, 'category')}</span>
       </Link>
       <button onClick={onContact}>
-        <span className="nav-icon">☏</span><span>联系</span>
+        <span className="nav-icon">☏</span><span>{t(lang, 'contact')}</span>
       </button>
     </nav>
   )
 }
 
 function ContactSheet({ contact, onClose }) {
+  const [lang] = useL()
   const whatsapp = (contact?.whatsapp || '').replace(/[^\d]/g, '')
   return (
     <div className="modal" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h3>联系客服</h3>
+        <h3>{t(lang, 'contactService')}</h3>
         {whatsapp ? (
           <a className="btn" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">WhatsApp</a>
         ) : (
-          <p className="muted">请在 <code>catalog/manifest.json</code> 的 <code>store.contact</code> 配置 WhatsApp / 微信。</p>
+          <p className="muted">{t(lang, 'noContact')} catalog/manifest.json → store.contact</p>
         )}
-        {contact?.wechat ? <p className="muted">微信：{contact.wechat}</p> : null}
-        <button className="btn ghost" onClick={onClose}>关闭</button>
+        {contact?.wechat ? <p className="muted">{t(lang, 'wechat')}: {contact.wechat}</p> : null}
+        <button className="btn ghost" onClick={onClose}>{t(lang, 'close')}</button>
       </div>
     </div>
   )
@@ -672,21 +796,24 @@ function ContactSheet({ contact, onClose }) {
 
 export default function App() {
   const manifest = useManifest()
+  const [lang, setLang] = useLang()
   const [contactOpen, setContactOpen] = useState(false)
   const location = useLocation()
   const hideNav = location.pathname.startsWith('/product/')
   return (
+    <LangCtx.Provider value={[lang, setLang]}>
     <div className={`app-shell ${hideNav ? 'pdp-shell' : ''}`}>
       <Routes>
         <Route path="/" element={<Home manifest={manifest} onContact={() => setContactOpen(true)} />} />
         <Route path="/section/:sectionId" element={<SectionPage manifest={manifest} />} />
         <Route path="/leaf/:leafId" element={<LeafPage manifest={manifest} />} />
         <Route path="/product/:id" element={<ProductPage manifest={manifest} onContact={() => setContactOpen(true)} />} />
-        <Route path="/search" element={<SearchPage />} />
+        <Route path="/search" element={<SearchPage manifest={manifest} />} />
         <Route path="*" element={<Home manifest={manifest} onContact={() => setContactOpen(true)} />} />
       </Routes>
       {!hideNav ? <BottomNav onContact={() => setContactOpen(true)} /> : null}
       {contactOpen ? <ContactSheet contact={manifest?.store?.contact} onClose={() => setContactOpen(false)} /> : null}
     </div>
+    </LangCtx.Provider>
   )
 }
