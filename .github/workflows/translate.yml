@@ -1,6 +1,8 @@
 name: translate
 
 on:
+  schedule:
+    - cron: '30 */4 * * *'
   workflow_dispatch:
     inputs:
       langs:
@@ -29,7 +31,7 @@ jobs:
       - name: Selected?
         id: pick
         run: |
-          if [ "${{ inputs.langs }}" = "all" ] || echo ",${{ inputs.langs }}," | grep -q ",${{ matrix.lang }},"; then
+          if [ -z "${{ inputs.langs }}" ] || [ "${{ inputs.langs }}" = "all" ] || echo ",${{ inputs.langs }}," | grep -q ",${{ matrix.lang }},"; then
             echo "go=1" >> "$GITHUB_OUTPUT"
           else
             echo "go=0" >> "$GITHUB_OUTPUT"
@@ -52,5 +54,5 @@ jobs:
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
         run: |
           python3 scripts/translate_titles.py --lang "${{ matrix.lang }}" \
-            --sources "${{ inputs.sources }}" --deadline "${{ inputs.deadline }}" \
+            --sources "${{ inputs.sources || 'muzi' }}" --deadline "${{ inputs.deadline || '12000' }}" \
             --work-dir .work || echo "translate_exit=$?"
