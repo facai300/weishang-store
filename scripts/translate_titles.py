@@ -23,7 +23,7 @@ def main():
     ap.add_argument('--batch', type=int, default=20)
     ap.add_argument('--max-batches', type=int, default=0)
     ap.add_argument('--deadline', type=int, default=0)
-    ap.add_argument('--workers', type=int, default=12)
+    ap.add_argument('--workers', type=int, default=6)
     ap.add_argument('--work-dir', default=os.path.join(ROOT, '.work'))
     args = ap.parse_args()
 
