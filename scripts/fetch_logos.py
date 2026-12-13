@@ -9,6 +9,7 @@ import io
 import json
 import os
 import sys
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import r2  # noqa: E402
@@ -30,9 +31,6 @@ def site_icons(domain, session):
             href = re.search(r'href=["\']([^"\']+)', m.group(0))
             if href:
                 out.append(href.group(1))
-        og = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', html, re.I)
-        if og and any(k in og.group(1).lower() for k in ('logo', 'icon')):
-            out.append(og.group(1))
     except Exception:  # noqa: BLE001
         pass
     fixed = []
@@ -46,8 +44,35 @@ def site_icons(domain, session):
     return fixed
 
 
-def sources(domain, session=None):
+WIKI_API = 'https://en.wikipedia.org/api/rest_v1/page/summary/'
+
+
+def wiki_logo(title, session):
+    import time
+    for attempt in range(3):
+        try:
+            path = urllib.parse.quote(title.replace(' ', '_'))
+            r = session.get(WIKI_API + path, timeout=20, headers={'User-Agent': UA})
+            if r.status_code == 429:
+                time.sleep(4 * (attempt + 1))
+                continue
+            j = r.json()
+            for key in ('originalimage', 'thumbnail'):
+                src = (j.get(key) or {}).get('source') or ''
+                low = src.lower()
+                if src and '.jpg' not in low and '.jpeg' not in low:
+                    return src.split('?')[0] + '?width=400'
+        except Exception:  # noqa: BLE001
+            return ''
+    return ''
+
+
+def sources(domain, session=None, wiki=''):
     out = []
+    if session is not None and wiki:
+        src = wiki_logo(wiki, session)
+        if src:
+            out.append(src)
     if session is not None:
         out += site_icons(domain, session)
     out += [
@@ -102,10 +127,12 @@ def main():
     out_dir = args.out_dir or os.path.join(ROOT, '.work', 'logos')
     os.makedirs(out_dir, exist_ok=True)
     ok, failed = [], []
+    import time
     for leaf_id, meta in cfg.items():
+        time.sleep(0.6)
         slug = meta['slug']
         data = None
-        for url in sources(meta['domain'], session):
+        for url in sources(meta['domain'], session, meta.get('wiki') or ''):
             try:
                 data = normalise(fetch(url, session))
                 break
