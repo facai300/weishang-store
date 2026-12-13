@@ -61,7 +61,8 @@ def main():
         batches = batches[:args.max_batches]
 
     def work(chunk):
-        if state['stop']:
+        if state['stop'] or translate.blocked():
+            state['stop'] = True
             return
         if args.deadline and time.time() - started > args.deadline:
             state['stop'] = True
@@ -79,8 +80,11 @@ def main():
                 translate.save_index(args.lang, index)
                 print(f"  {args.lang}: batches={state['done']} cached={len(index)}", flush=True)
 
-    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
-        list(ex.map(work, batches))
+    try:
+        with ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
+            list(ex.map(work, batches))
+    except PermissionError:
+        print('provider rejected the key (quota or payment); stopping', flush=True)
     done = state['done']
     translate.save_index(args.lang, index)
     print(json.dumps({'lang': args.lang, 'cached': len(index), 'batches': done,

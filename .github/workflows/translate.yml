@@ -1,9 +1,10 @@
 name: translate
 
 on:
-  # paused: xAI returned 402 Payment Required; re-enable once credits are added
-  # schedule:
-  #   - cron: '0 */2 * * *'
+  # Grok's weekly quota resets ~Sat 11:47 local; a daily attempt is cheap
+  # because a 402 stops the run after the first failed batch.
+  schedule:
+    - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
       langs:

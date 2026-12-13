@@ -46,6 +46,11 @@ _SCRIPTS = {
     'ar': _re.compile(r'[\u0600-\u06ff]'),
 }
 _CJK = _re.compile(r'[\u4e00-\u9fff]')
+_blocked = False
+
+
+def blocked():
+    return _blocked
 
 
 def valid(lang, value):
@@ -97,7 +102,7 @@ def _post(model, lang, batch, session):
     }
     r = session.post(f'{base}/chat/completions', json=body, timeout=90,
                      headers={'Authorization': f'Bearer {key}'})
-    if r.status_code in (401, 403):
+    if r.status_code in (401, 403, 402):
         raise PermissionError(f'HTTP {r.status_code}')
     if r.status_code in (429, 500, 502, 503, 504):
         wait = r.headers.get('Retry-After') or ''
@@ -123,6 +128,9 @@ def _post(model, lang, batch, session):
 
 def translate_batch(lang, batch, session):
     import requests
+    global _blocked
+    if _blocked:
+        return None
     session = session or requests.Session()
     models = XAI_MODELS if provider() == 'xai' else ZHIPU_MODELS
     for model in models:
@@ -130,6 +138,7 @@ def translate_batch(lang, batch, session):
             try:
                 return _post(model, lang, batch, session)
             except PermissionError:
+                _blocked = True
                 raise
             except Exception as e:  # noqa: BLE001
                 delay = 2 ** attempt
