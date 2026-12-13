@@ -129,10 +129,7 @@ def is_photo(data):
     img = Image.open(io.BytesIO(data)).convert('RGB')
     img.thumbnail((160, 160))
     colors = img.getcolors(maxcolors=200000) or []
-    gray = img.convert('L')
-    px = list(gray.getdata())
-    white = sum(1 for v in px if v > 238) / max(1, len(px))
-    return len(colors) > 2500 or (len(colors) > 700 and white < 0.12)
+    return len(colors) > 2500
 
 
 def normalise(data):
