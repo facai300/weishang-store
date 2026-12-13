@@ -46,6 +46,15 @@ jobs:
           python-version: '3.12'
       - if: steps.pick.outputs.go == '1'
         run: python3 -m pip install --no-cache-dir requests boto3
+      - name: Check provider reachability
+        if: steps.pick.outputs.go == '1'
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        run: |
+          if [ -n "$XAI_API_KEY" ]; then
+            echo -n "xai models: "
+            curl -s -o /dev/null -w "%{http_code}\n" --max-time 20               https://api.x.ai/v1/models -H "Authorization: Bearer $XAI_API_KEY" || true
+          fi
       - name: Translate titles to ${{ matrix.lang }}
         if: steps.pick.outputs.go == '1'
         env:
