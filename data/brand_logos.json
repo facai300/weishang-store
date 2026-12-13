@@ -9,7 +9,8 @@
   "brand": "Panerai",
   "slug": "panerai",
   "domain": "panerai.com",
-  "wiki": "Panerai"
+  "wiki": "Panerai",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Panerai_logo.svg"
  },
  "watches-audemars-piguet": {
   "brand": "Audemars Piguet",
@@ -27,7 +28,8 @@
   "brand": "Cartier",
   "slug": "cartier",
   "domain": "cartier.com",
-  "wiki": "Cartier (brand)"
+  "wiki": "Cartier (brand)",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Cartier_logo.png"
  },
  "watches-jaeger-le-coutre": {
   "brand": "Jaeger-LeCoultre",
@@ -75,7 +77,8 @@
   "brand": "Armani",
   "slug": "armani",
   "domain": "armani.com",
-  "wiki": "Giorgio Armani"
+  "wiki": "Giorgio Armani",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Armani_logo.svg"
  },
  "watches-tag-heuer": {
   "brand": "TAG Heuer",

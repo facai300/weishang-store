@@ -15,8 +15,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import r2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-      '(KHTML, like Gecko) Chrome/126 Safari/537.36')
+UA = ('weishang-store/1.0 (logo fetch; https://github.com/facai300/weishang-store) '
+      'Mozilla/5.0')
 SIZE = 256
 
 
@@ -67,8 +67,21 @@ def wiki_logo(title, session):
     return ''
 
 
-def sources(domain, session=None, wiki=''):
+def svg_png(url):
+    """Wikimedia SVG → 400px PNG rendition."""
+    if not url.lower().endswith('.svg'):
+        return url
+    parts = url.split('/wikipedia/commons/')
+    if len(parts) != 2:
+        return url
+    name = url.rsplit('/', 1)[-1]
+    return f'{parts[0]}/wikipedia/commons/thumb/{parts[1]}/400px-{name}.png'
+
+
+def sources(domain, session=None, wiki='', override=''):
     out = []
+    if override:
+        out.append(svg_png(override))
     if session is not None and wiki:
         src = wiki_logo(wiki, session)
         if src:
@@ -81,6 +94,45 @@ def sources(domain, session=None, wiki=''):
         f'https://icons.duckduckgo.com/ip3/{domain}.ico',
     ]
     return out
+
+
+FS = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
+
+
+def text_tile(brand):
+    from PIL import Image, ImageDraw, ImageFont
+    canvas = Image.new('RGB', (SIZE, SIZE), (255, 255, 255))
+    draw = ImageDraw.Draw(canvas)
+    size = 46 if len(brand) <= 8 else 34
+    try:
+        font = ImageFont.truetype(FS, size)
+    except Exception:  # noqa: BLE001
+        font = ImageFont.load_default()
+    box = draw.textbbox((0, 0), brand, font=font)
+    while (box[2] - box[0]) > SIZE * 0.86 and size > 16:
+        size -= 4
+        try:
+            font = ImageFont.truetype(FS, size)
+        except Exception:  # noqa: BLE001
+            break
+        box = draw.textbbox((0, 0), brand, font=font)
+    w, h = box[2] - box[0], box[3] - box[1]
+    draw.text(((SIZE - w) / 2 - box[0], (SIZE - h) / 2 - box[1]), brand, font=font, fill=(20, 20, 20))
+    out = io.BytesIO()
+    canvas.save(out, 'WEBP', quality=92)
+    return out.getvalue()
+
+
+def is_photo(data):
+    """Reject product shots: many colours and almost no white margin."""
+    from PIL import Image
+    img = Image.open(io.BytesIO(data)).convert('RGB')
+    img.thumbnail((160, 160))
+    colors = img.getcolors(maxcolors=200000) or []
+    gray = img.convert('L')
+    px = list(gray.getdata())
+    white = sum(1 for v in px if v > 238) / max(1, len(px))
+    return len(colors) > 2500 or (len(colors) > 700 and white < 0.12)
 
 
 def normalise(data):
@@ -132,16 +184,20 @@ def main():
         time.sleep(0.6)
         slug = meta['slug']
         data = None
-        for url in sources(meta['domain'], session, meta.get('wiki') or ''):
+        last = ''
+        for url in sources(meta['domain'], session, meta.get('wiki') or '',
+                           meta.get('url') or ''):
             try:
-                data = normalise(fetch(url, session))
+                raw = fetch(url, session)
+                if is_photo(raw):
+                    raise RuntimeError('looks like a photo')
+                data = normalise(raw)
                 break
             except Exception as e:  # noqa: BLE001
                 last = e
         if not data:
-            failed.append((slug, str(last)))
-            print(f'  FAIL {slug}: {last}', flush=True)
-            continue
+            data = text_tile(meta.get('brand') or slug)
+            print(f'  text-tile {slug} ({last})', flush=True)
         path = os.path.join(out_dir, f'{slug}.webp')
         open(path, 'wb').write(data)
         if not args.dry_run and r2.r2_enabled():
