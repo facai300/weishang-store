@@ -32,7 +32,7 @@ jobs:
         id: pick
         run: |
           if [ -z "${{ inputs.langs }}" ]; then
-            if [ "${{ matrix.lang }}" = "en" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "go=0" >> "$GITHUB_OUTPUT"; fi
+            echo "go=1" >> "$GITHUB_OUTPUT"
           elif [ "${{ inputs.langs }}" = "all" ] || echo ",${{ inputs.langs }}," | grep -q ",${{ matrix.lang }},"; then
             echo "go=1" >> "$GITHUB_OUTPUT"
           else
