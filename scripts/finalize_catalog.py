@@ -14,6 +14,7 @@ from lib.brands import load_registry  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAF_NAMES = json.load(open(os.path.join(ROOT, 'data', 'leaf_names.json'), encoding='utf-8'))
+BRAND_LOGOS = json.load(open(os.path.join(ROOT, 'data', 'brand_logos.json'), encoding='utf-8'))
 I18N_LANGS = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'ar']
 CJK = re.compile(r'[\u3000-\u9fff\uff00-\uffef]+')
 
@@ -169,11 +170,14 @@ def main():
         brands = Counter(x.get('brand') for x in members if x.get('brand'))
         cover = pick_cover(members)
         leaf_members[leaf['id']] = members
+        logo_meta = BRAND_LOGOS.get(leaf['id']) or {}
         leaves_by_section[leaf['section']].append({
             'id': leaf['id'], 'name': leaf['name'],
             'names': leaf_names(leaf['id'], leaf['name']), 'count': len(members),
             'cover': cover['image'] if cover else '',
             'coverClean': cover.get('cleanImage', '') if cover else '',
+            **({'logo': f"{args.asset_base}/logos/watches/{logo_meta['slug']}.webp"}
+               if logo_meta and args.asset_base else {}),
             'chunks': chunks,
             'brands': [{'name': k, 'count': v} for k, v in brands.most_common()],
         })

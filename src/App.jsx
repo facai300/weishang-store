@@ -265,11 +265,17 @@ function SearchButton() {
 
 function LeafTile({ leaf }) {
   const [lang] = useL()
+  const [logoOk, setLogoOk] = useState(true)
   const label = leafLabel(leaf, lang)
   return (
     <Link to={`/leaf/${leaf.id}`} className="leaf-tile">
       <div className="thumb">
-        <CleanImage item={{ image: leaf.cover, cleanImage: leaf.coverClean, title: label }} />
+        {leaf.logo && logoOk ? (
+          <img className="leaf-logo" src={leaf.logo} alt={label} loading="lazy"
+               onError={() => setLogoOk(false)} />
+        ) : (
+          <CleanImage item={{ image: leaf.cover, cleanImage: leaf.coverClean, title: label }} />
+        )}
       </div>
       <div className="leaf-name">{label}</div>
       <div className="leaf-count">{leaf.count}</div>

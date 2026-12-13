@@ -1,0 +1,77 @@
+{
+ "watches-rolex": {
+  "brand": "Rolex",
+  "slug": "rolex",
+  "domain": "rolex.com"
+ },
+ "watches-panerai": {
+  "brand": "Panerai",
+  "slug": "panerai",
+  "domain": "panerai.com"
+ },
+ "watches-audemars-piguet": {
+  "brand": "Audemars Piguet",
+  "slug": "audemars-piguet",
+  "domain": "audemarspiguet.com"
+ },
+ "watches-omega": {
+  "brand": "Omega",
+  "slug": "omega",
+  "domain": "omegawatches.com"
+ },
+ "watches-cartier": {
+  "brand": "Cartier",
+  "slug": "cartier",
+  "domain": "cartier.com"
+ },
+ "watches-jaeger-le-coutre": {
+  "brand": "Jaeger-LeCoultre",
+  "slug": "jaeger-lecoultre",
+  "domain": "jaeger-lecoultre.com"
+ },
+ "watches-richard-miller": {
+  "brand": "Richard Mille",
+  "slug": "richard-mille",
+  "domain": "richardmille.com"
+ },
+ "watches-patek-philippe": {
+  "brand": "Patek Philippe",
+  "slug": "patek-philippe",
+  "domain": "patek.com"
+ },
+ "watches-iwc": {
+  "brand": "IWC",
+  "slug": "iwc",
+  "domain": "iwc.com"
+ },
+ "watches-longines": {
+  "brand": "Longines",
+  "slug": "longines",
+  "domain": "longines.com"
+ },
+ "watches-vacheron-constantin": {
+  "brand": "Vacheron Constantin",
+  "slug": "vacheron-constantin",
+  "domain": "vacheron-constantin.com"
+ },
+ "watches-chanel": {
+  "brand": "Chanel",
+  "slug": "chanel",
+  "domain": "chanel.com"
+ },
+ "watches-armani": {
+  "brand": "Armani",
+  "slug": "armani",
+  "domain": "armani.com"
+ },
+ "watches-tag-heuer": {
+  "brand": "TAG Heuer",
+  "slug": "tag-heuer",
+  "domain": "tagheuer.com"
+ },
+ "watches-breitling": {
+  "brand": "Breitling",
+  "slug": "breitling",
+  "domain": "breitling.com"
+ }
+}
