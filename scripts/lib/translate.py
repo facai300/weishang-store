@@ -15,12 +15,22 @@ LANGS = {
     'en': 'English', 'ja': 'Japanese', 'ko': 'Korean', 'es': 'Spanish',
     'fr': 'French', 'de': 'German', 'ru': 'Russian', 'ar': 'Arabic',
 }
-MODELS = ['glm-4-flash', 'glm-4.5-flash', 'glm-4-air']
-BASE = 'https://open.bigmodel.cn/api/paas/v4'
+ZHIPU_MODELS = ['glm-4-flash', 'glm-4.5-flash', 'glm-4-air']
+XAI_MODELS = ['grok-4.20-0309-non-reasoning', 'grok-4.3', 'grok-4.5']
+ZHIPU_BASE = 'https://open.bigmodel.cn/api/paas/v4'
+XAI_BASE = os.environ.get('XAI_BASE', 'https://api.x.ai/v1')
+
+
+def provider():
+    if os.environ.get('XAI_API_KEY'):
+        return 'xai'
+    if os.environ.get('ZHIPU_API_KEY'):
+        return 'zhipu'
+    return ''
 
 
 def enabled():
-    return bool(os.environ.get('ZHIPU_API_KEY'))
+    return bool(provider())
 
 
 def title_hash(title):
@@ -67,6 +77,9 @@ def save_index(lang, index):
 
 
 def _post(model, lang, batch, session):
+    prov = provider()
+    base = XAI_BASE if prov == 'xai' else ZHIPU_BASE
+    key = os.environ['XAI_API_KEY'] if prov == 'xai' else os.environ['ZHIPU_API_KEY']
     body = {
         'model': model,
         'messages': [{
@@ -82,8 +95,8 @@ def _post(model, lang, batch, session):
         'temperature': 0,
         'response_format': {'type': 'json_object'},
     }
-    r = session.post(f'{BASE}/chat/completions', json=body, timeout=90,
-                     headers={'Authorization': f"Bearer {os.environ['ZHIPU_API_KEY']}"})
+    r = session.post(f'{base}/chat/completions', json=body, timeout=90,
+                     headers={'Authorization': f'Bearer {key}'})
     if r.status_code in (401, 403):
         raise PermissionError(f'HTTP {r.status_code}')
     if r.status_code in (429, 500, 502, 503, 504):
@@ -111,7 +124,8 @@ def _post(model, lang, batch, session):
 def translate_batch(lang, batch, session):
     import requests
     session = session or requests.Session()
-    for model in MODELS:
+    models = XAI_MODELS if provider() == 'xai' else ZHIPU_MODELS
+    for model in models:
         for attempt in range(2):
             try:
                 return _post(model, lang, batch, session)
@@ -122,7 +136,7 @@ def translate_batch(lang, batch, session):
                 m = re.search(r'retry=(\d+)', str(e))
                 if m:
                     delay = min(20, max(delay, int(m.group(1))))
-                if attempt == 1 and model == MODELS[-1]:
+                if attempt == 1 and model == models[-1]:
                     print(f'  translate fail: {e}', flush=True)
                     return None
                 time.sleep(delay)
