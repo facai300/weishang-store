@@ -1,8 +1,9 @@
 name: translate
 
 on:
-  schedule:
-    - cron: '0 */2 * * *'
+  # paused: xAI returned 402 Payment Required; re-enable once credits are added
+  # schedule:
+  #   - cron: '0 */2 * * *'
   workflow_dispatch:
     inputs:
       langs:
