@@ -19,22 +19,63 @@ UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
 SIZE = 256
 
 
-def sources(domain):
-    return [
+def site_icons(domain, session):
+    """Apple-touch icons and og:image from the brand's own homepage."""
+    import re
+    out = []
+    try:
+        r = session.get(f'https://{domain}', timeout=20, headers={'User-Agent': UA})
+        html = r.text[:400000]
+        for m in re.finditer(r'<link[^>]+rel=["\'](?:apple-touch-icon(?:-precomposed)?)["\'][^>]*>', html, re.I):
+            href = re.search(r'href=["\']([^"\']+)', m.group(0))
+            if href:
+                out.append(href.group(1))
+        og = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', html, re.I)
+        if og and any(k in og.group(1).lower() for k in ('logo', 'icon')):
+            out.append(og.group(1))
+    except Exception:  # noqa: BLE001
+        pass
+    fixed = []
+    for u in out:
+        if u.startswith('//'):
+            u = 'https:' + u
+        elif u.startswith('/'):
+            u = f'https://{domain}{u}'
+        if u.startswith('http'):
+            fixed.append(u)
+    return fixed
+
+
+def sources(domain, session=None):
+    out = []
+    if session is not None:
+        out += site_icons(domain, session)
+    out += [
         f'https://logo.clearbit.com/{domain}?size={SIZE}&format=png',
         f'https://www.google.com/s2/favicons?domain={domain}&sz={SIZE}',
         f'https://icons.duckduckgo.com/ip3/{domain}.ico',
     ]
+    return out
 
 
 def normalise(data):
     from PIL import Image
     img = Image.open(io.BytesIO(data)).convert('RGBA')
-    # trim fully transparent margins, then pad to a white square
-    bbox = img.getbbox()
-    if bbox:
+    boxes = []
+    alpha_box = img.getchannel('A').getbbox()
+    if alpha_box:
+        boxes.append(alpha_box)
+    # artwork on white: trim near-white margins as well, keep the tighter box
+    mask = img.convert('L').point(lambda p: 0 if p > 238 else 255).getbbox()
+    if mask:
+        boxes.append(mask)
+    if boxes:
+        bbox = min(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
         img = img.crop(bbox)
-    img.thumbnail((SIZE, SIZE), Image.LANCZOS)
+    inner = int(SIZE * 0.9)
+    scale = inner / max(img.width, img.height)
+    img = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))),
+                     Image.LANCZOS)
     canvas = Image.new('RGBA', (SIZE, SIZE), (255, 255, 255, 255))
     canvas.alpha_composite(img, ((SIZE - img.width) // 2, (SIZE - img.height) // 2))
     out = io.BytesIO()
@@ -64,7 +105,7 @@ def main():
     for leaf_id, meta in cfg.items():
         slug = meta['slug']
         data = None
-        for url in sources(meta['domain']):
+        for url in sources(meta['domain'], session):
             try:
                 data = normalise(fetch(url, session))
                 break
