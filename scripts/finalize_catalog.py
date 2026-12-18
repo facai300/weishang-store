@@ -15,6 +15,10 @@ from lib.brands import load_registry  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAF_NAMES = json.load(open(os.path.join(ROOT, 'data', 'leaf_names.json'), encoding='utf-8'))
 BRAND_LOGOS = json.load(open(os.path.join(ROOT, 'data', 'brand_logos.json'), encoding='utf-8'))
+try:
+    STORE_CFG = json.load(open(os.path.join(ROOT, 'data', 'store.json'), encoding='utf-8'))
+except Exception:  # noqa: BLE001
+    STORE_CFG = {}
 I18N_LANGS = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru', 'ar']
 CJK = re.compile(r'[\u3000-\u9fff\uff00-\uffef]+')
 
@@ -201,8 +205,9 @@ def main():
     sources = Counter(it.get('source') or 'unknown' for it in by_id.values())
     manifest = {
         'schema': 2, 'buildId': args.build_id, 'assetBase': args.asset_base,
-        'store': {'name': '木子', 'subtitle': 'Footwear · Clothing · Bags · Watches · Accessories',
-                  'contact': {'whatsapp': '', 'wechat': '', 'note': '请配置 WhatsApp/微信'},
+        'store': {'name': STORE_CFG.get('name') or '木子',
+                  'subtitle': 'Footwear · Clothing · Bags · Watches · Accessories',
+                  'contact': STORE_CFG.get('contact') or {},
                   'totalItems': total},
         'sections': sections,
         'sources': [{'name': k, 'count': v} for k, v in sources.most_common()],

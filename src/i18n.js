@@ -14,6 +14,7 @@ export const LANGS = [
 
 const DICT = {
   zh: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'WhatsApp 聊天', copyNumber: '复制号码',
     loading: '加载中…', manifestError: '目录加载失败', storeName: '精选货源', openApp: '打开APP',
     viewAll: '查看全部', items: '件', goods: '件商品', search: '搜索', category: '类别',
     contact: '联系', back: '返回', share: '分享', copied: '已复制', consult: '咨询费',
@@ -27,6 +28,7 @@ const DICT = {
     language: '语言', video: '视频', photos: '图集', collection: '系列',
   },
   en: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'Chat on WhatsApp', copyNumber: 'Copy number',
     loading: 'Loading…', manifestError: 'Catalog failed to load', storeName: 'Selected Supply', openApp: 'Open App',
     viewAll: 'View all', items: 'items', goods: 'items', search: 'Search', category: 'Categories',
     contact: 'Contact', back: 'Back', share: 'Share', copied: 'Copied', consult: 'Inquiry',
@@ -40,6 +42,7 @@ const DICT = {
     language: 'Language', video: 'Videos', photos: 'Photos', collection: 'Collection',
   },
   ja: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'WhatsAppでチャット', copyNumber: '番号をコピー',
     loading: '読み込み中…', manifestError: 'カタログの読み込みに失敗しました', storeName: 'セレクト仕入れ',
     openApp: 'アプリを開く', viewAll: 'すべて見る', items: '点', goods: '点の商品', search: '検索',
     category: 'カテゴリ', contact: 'お問い合わせ', back: '戻る', share: '共有', copied: 'コピーしました',
@@ -54,6 +57,7 @@ const DICT = {
     language: '言語', video: '動画', photos: '写真', collection: 'コレクション',
   },
   ko: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'WhatsApp 채팅', copyNumber: '번호 복사',
     loading: '불러오는 중…', manifestError: '카탈로그를 불러오지 못했습니다', storeName: '선별 공급',
     openApp: '앱 열기', viewAll: '전체 보기', items: '개', goods: '개 상품', search: '검색',
     category: '카테고리', contact: '문의', back: '뒤로', share: '공유', copied: '복사됨',
@@ -68,6 +72,7 @@ const DICT = {
     photos: '사진', collection: '컬렉션',
   },
   es: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'Chatear por WhatsApp', copyNumber: 'Copiar número',
     loading: 'Cargando…', manifestError: 'No se pudo cargar el catálogo', storeName: 'Proveedor seleccionado',
     openApp: 'Abrir app', viewAll: 'Ver todo', items: 'artículos', goods: 'artículos', search: 'Buscar',
     category: 'Categorías', contact: 'Contacto', back: 'Atrás', share: 'Compartir', copied: 'Copiado',
@@ -82,6 +87,7 @@ const DICT = {
     video: 'Vídeos', photos: 'Fotos', collection: 'Colección',
   },
   fr: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'Discuter sur WhatsApp', copyNumber: 'Copier le numéro',
     loading: 'Chargement…', manifestError: 'Échec du chargement du catalogue', storeName: 'Fournisseur sélectionné',
     openApp: 'Ouvrir l’app', viewAll: 'Tout voir', items: 'articles', goods: 'articles', search: 'Rechercher',
     category: 'Catégories', contact: 'Contact', back: 'Retour', share: 'Partager', copied: 'Copié',
@@ -96,6 +102,7 @@ const DICT = {
     video: 'Vidéos', photos: 'Photos', collection: 'Collection',
   },
   de: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'Per WhatsApp chatten', copyNumber: 'Nummer kopieren',
     loading: 'Wird geladen…', manifestError: 'Katalog konnte nicht geladen werden', storeName: 'Ausgewählte Ware',
     openApp: 'App öffnen', viewAll: 'Alle ansehen', items: 'Artikel', goods: 'Artikel', search: 'Suchen',
     category: 'Kategorien', contact: 'Kontakt', back: 'Zurück', share: 'Teilen', copied: 'Kopiert',
@@ -110,6 +117,7 @@ const DICT = {
     video: 'Videos', photos: 'Fotos', collection: 'Kollektion',
   },
   ru: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'Написать в WhatsApp', copyNumber: 'Скопировать номер',
     loading: 'Загрузка…', manifestError: 'Не удалось загрузить каталог', storeName: 'Отобранный товар',
     openApp: 'Открыть приложение', viewAll: 'Смотреть все', items: 'товаров', goods: 'товаров',
     search: 'Поиск', category: 'Категории', contact: 'Связаться', back: 'Назад', share: 'Поделиться',
@@ -124,6 +132,7 @@ const DICT = {
     video: 'Видео', photos: 'Фото', collection: 'Коллекция',
   },
   ar: {
+    whatsapp: 'WhatsApp', chatOnWhatsApp: 'دردشة عبر واتساب', copyNumber: 'نسخ الرقم',
     loading: 'جارٍ التحميل…', manifestError: 'تعذّر تحميل الكتالوج', storeName: 'مورد مختار',
     openApp: 'فتح التطبيق', viewAll: 'عرض الكل', items: 'منتج', goods: 'منتج', search: 'بحث',
     category: 'الفئات', contact: 'تواصل', back: 'رجوع', share: 'مشاركة', copied: 'تم النسخ',
