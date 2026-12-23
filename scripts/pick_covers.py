@@ -200,6 +200,7 @@ def render_result(covers_path, out_path, meta_path, thumb=210):
         d.rectangle([x, y, x + thumb, y + thumb], outline=(230, 230, 230))
         d.text((x + 2, y + thumb + 2), names.get(lid, lid)[:28], fill='black', font=font)
         d.text((x + 2, y + thumb + 20), (info.get('title') or '')[:28], fill=(120, 120, 120), font=font)
+    os.makedirs(os.path.dirname(out_path) or '.', exist_ok=True)
     sheet.save(out_path)
     return out_path
 
@@ -246,6 +247,7 @@ def main():
 
     json.dump(out, open(args.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     ids = list(rules)
+    os.makedirs(args.sheet_dir, exist_ok=True)
     per = max(1, (len(ids) + args.pages - 1) // args.pages)
     pages = []
     for p in range(0, len(ids), per):
