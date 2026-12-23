@@ -141,6 +141,7 @@ def main():
         raise SystemExit(f'no plan at {plan_path}')
     r2_enabled = bool(os.environ.get('R2_BUCKET'))
     cmap = load_clean_map(args.work_dir, r2_enabled)
+    leaf_covers = load_leaf_covers(r2_enabled)
 
     items = []
     for it in plan['items']:
@@ -172,14 +173,18 @@ def main():
                           f, ensure_ascii=False, separators=(',', ':'))
             chunks.append(f'catalog/leaves/{fname}')
         brands = Counter(x.get('brand') for x in members if x.get('brand'))
-        cover = pick_cover(members)
+        pin = (leaf_covers.get(leaf['id']) or {}).get('itemId')
+        pinned = next((m for m in members if m['id'] == pin), None) if pin else None
+        cover = pinned or pick_cover(members)
         leaf_members[leaf['id']] = members
         logo_meta = BRAND_LOGOS.get(leaf['id']) or {}
         leaves_by_section[leaf['section']].append({
             'id': leaf['id'], 'name': leaf['name'],
             'names': leaf_names(leaf['id'], leaf['name']), 'count': len(members),
-            'cover': cover['image'] if cover else '',
+            'cover': ((cover.get('cleanImage') or cover.get('image')) if pinned
+                      else (cover['image'] if cover else '')),
             'coverClean': cover.get('cleanImage', '') if cover else '',
+            **({'coverItemId': pinned['id']} if pinned else {}),
             **({'logo': f"{args.asset_base}/logos/watches/{logo_meta['slug']}.webp"}
                if logo_meta and args.asset_base else {}),
             'chunks': chunks,
@@ -304,6 +309,25 @@ def write_published_ids(items, r2_enabled):
     for sid, ids in by_src.items():
         r2.put_json_gz(f'catalog/published-ids/{sid}.json.gz', sorted(ids))
     print('PUBLISHED-IDS', {k: len(v) for k, v in by_src.items()})
+
+
+def load_leaf_covers(r2_enabled):
+    data = {}
+    try:
+        data.update(json.load(open(os.path.join(ROOT, 'data', 'leaf_covers.json'), encoding='utf-8')))
+    except Exception:  # noqa: BLE001
+        pass
+    if r2_enabled:
+        from lib import r2
+        try:
+            key = 'meta/leaf_covers.json.gz'
+            if r2.exists(key):
+                remote = r2.get_json_gz(key) or {}
+                for k, v in remote.items():
+                    data.setdefault(k, v)  # repo file wins (manual overrides)
+        except Exception:  # noqa: BLE001
+            pass
+    return data
 
 
 def load_translations(lang):

@@ -1,0 +1,29 @@
+name: covers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --no-cache-dir requests boto3 pillow
+      - name: Build candidate sheets
+        run: |
+          python3 scripts/pick_covers.py --plan \
+            --out data/leaf_cover_candidates.json --sheet-dir .work/sheets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cover-candidates
+          path: |
+            data/leaf_cover_candidates.json
+            .work/sheets/*.png
+          if-no-files-found: error
