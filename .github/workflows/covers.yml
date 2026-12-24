@@ -9,6 +9,12 @@ on:
       pages:
         description: 'number of sheets'
         default: '4'
+      thumb:
+        description: 'thumbnail size in px'
+        default: '170'
+      render_result:
+        description: 'render 28-cell result from data/leaf_covers.json instead of candidates'
+        default: 'false'
 
 permissions:
   contents: read
@@ -24,10 +30,17 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install --no-cache-dir requests boto3 pillow
       - name: Build candidate sheets
+        if: inputs.render_result != 'true'
         run: |
           python3 scripts/pick_covers.py --plan --top "${{ inputs.top || 6 }}" \
-            --pages "${{ inputs.pages || 4 }}" \
+            --pages "${{ inputs.pages || 4 }}" --thumb "${{ inputs.thumb || 170 }}" \
             --out data/leaf_cover_candidates.json --sheet-dir .work/sheets
+      - name: Render result sheet
+        if: inputs.render_result == 'true'
+        run: |
+          python3 scripts/pick_covers.py --render-result data/leaf_covers.json \
+            --result-out .work/sheets/leaf_covers_result.png \
+            --names data/leaf_names.json --thumb "${{ inputs.thumb || 200 }}"
       - uses: actions/upload-artifact@v4
         with:
           name: cover-candidates

@@ -20,7 +20,11 @@ from lib.classify import is_non_product  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES = os.path.join(ROOT, 'data', 'leaf_cover_rules.json')
 SOURCES = os.path.join(ROOT, 'data', 'sources.json')
-BAD_EXTRA = re.compile(r'直播|视频|截图|聊天|发货|物流|实拍|尺码|码数|表格|下单|组合图|二维码|现货发', re.I)
+BAD_EXTRA = re.compile(
+    r'直播|视频|截图|聊天|发货|物流|实拍|尺码|码数|表格|下单|组合图?|二维码|现货发'
+    r'|挂拍|挂架|衣架|平铺|玩偶|公仔|玩具|特价|清仓|福利|秒杀|小票', re.I)
+MIN_CLEAR = 0.08  # at least this share of the cut-out must be transparent
+POOL = 60         # how many scored items per leaf to inspect for a clean cut-out
 
 
 def _opener():
@@ -123,16 +127,52 @@ def score_item(it, keywords):
     return s
 
 
-def render_sheet(rows, path, thumb=170):
+def cutout_ok(data):
+    """True when the cover webp is a real transparent cut-out (not a raw photo)."""
+    from PIL import Image
+    if not data:
+        return False
+    try:
+        im = Image.open(io.BytesIO(data))
+        if im.mode not in ('RGBA', 'LA', 'PA'):
+            return False
+        a = im.convert('RGBA').getchannel('A').resize((64, 64))
+        hist = a.histogram()
+        clear = sum(hist[:32]) / (64 * 64)
+        return clear >= MIN_CLEAR
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def filter_clean(picked, pool, cache, workers=16):
+    """Keep only candidates whose R2 cover is a clean transparent cut-out."""
+    from concurrent.futures import ThreadPoolExecutor
+    urls = [c['cover'] for c in pool if c.get('cover') and c['cover'] not in cache]
+
+    def dl(u):
+        return u, http_get(u, timeout=20)
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for u, data in ex.map(dl, urls):
+            cache[u] = data
+    good = [c for c in picked if cutout_ok(cache.get(c.get('cover') or ''))]
+    if good:
+        return good
+    return picked  # nothing passed the alpha test; keep the scored list
+
+
+def render_sheet(rows, path, thumb=170, blobs=None):
     from concurrent.futures import ThreadPoolExecutor
     from PIL import Image, ImageDraw, ImageFont
-    urls = [c['cover'] for r in rows for c in r['cands']]
+    blobs = dict(blobs or {})
+    urls = [c['cover'] for r in rows for c in r['cands'] if c['cover'] not in blobs]
 
     def dl(u):
         return http_get(u, timeout=20) if u else None
 
     with ThreadPoolExecutor(max_workers=12) as ex:
-        blobs = dict(zip(urls, ex.map(dl, urls)))
+        for u, data in zip(urls, ex.map(dl, urls)):
+            blobs[u] = data
     try:
         font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 15)
         font_s = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 11)
@@ -156,7 +196,13 @@ def render_sheet(rows, path, thumb=170):
                 try:
                     im = Image.open(io.BytesIO(data)).convert('RGBA')
                     im.thumbnail((thumb, thumb))
-                    bg = Image.new('RGBA', (thumb, thumb), (255, 255, 255, 255))
+                    # light checker background so white/non-cutout leftovers stand out
+                    bg = Image.new('RGBA', (thumb, thumb), (238, 241, 244, 255))
+                    for gy in range(0, thumb, 24):
+                        for gx in range(0, thumb, 24):
+                            if (gx // 24 + gy // 24) % 2:
+                                bg.paste((247, 249, 251, 255),
+                                         (gx, gy, min(gx + 24, thumb), min(gy + 24, thumb)))
                     bg.alpha_composite(im, ((thumb - im.width) // 2, (thumb - im.height) // 2))
                     sheet.paste(bg.convert('RGB'), (x, y))
                 except Exception:  # noqa: BLE001
@@ -173,6 +219,8 @@ def render_result(covers_path, out_path, meta_path, thumb=210):
     covers = json.load(open(covers_path, encoding='utf-8'))
     try:
         names = json.load(open(meta_path, encoding='utf-8')) if meta_path else {}
+        if isinstance(names.get('types'), dict):
+            names = names['types']
     except Exception:  # noqa: BLE001
         names = {}
     try:
@@ -198,7 +246,10 @@ def render_result(covers_path, out_path, meta_path, thumb=210):
             except Exception:  # noqa: BLE001
                 pass
         d.rectangle([x, y, x + thumb, y + thumb], outline=(230, 230, 230))
-        d.text((x + 2, y + thumb + 2), names.get(lid, lid)[:28], fill='black', font=font)
+        nm = names.get(lid, lid)
+        if isinstance(nm, dict):
+            nm = nm.get('en') or nm.get('zh') or lid
+        d.text((x + 2, y + thumb + 2), str(nm)[:28], fill='black', font=font)
         d.text((x + 2, y + thumb + 20), (info.get('title') or '')[:28], fill=(120, 120, 120), font=font)
     os.makedirs(os.path.dirname(out_path) or '.', exist_ok=True)
     sheet.save(out_path)
@@ -214,12 +265,13 @@ def main():
     ap.add_argument('--base', default='https://weishang-store.pages.dev')
     ap.add_argument('--top', type=int, default=6)
     ap.add_argument('--pages', type=int, default=4)
+    ap.add_argument('--thumb', type=int, default=170)
     ap.add_argument('--out', default=os.path.join(ROOT, 'data', 'leaf_cover_candidates.json'))
     ap.add_argument('--sheet-dir', default='/tmp')
     args = ap.parse_args()
 
     if args.render_result:
-        print(render_result(args.render_result, args.result_out, args.names))
+        print(render_result(args.render_result, args.result_out, args.names, thumb=args.thumb))
         return 0
     base = args.base.rstrip('/')
     rules = json.load(open(RULES, encoding='utf-8'))
@@ -229,6 +281,7 @@ def main():
     else:
         members = load_leaf_items(base, list(rules))
     out = {}
+    cache = {}
     for lid, keywords in rules.items():
         ms = members.get(lid) or []
         cands = []
@@ -238,12 +291,15 @@ def main():
                 continue
             cands.append((score_item(m, keywords), m))
         cands.sort(key=lambda x: (-x[0], -(x[1].get('ts') or 0)))
-        picked = []
-        for _sc, m in cands[:max(1, args.top)]:
-            picked.append({'n': len(picked) + 1, 'itemId': m['id'],
-                           'title': (m.get('title') or '')[:120], 'cover': m.get('cover') or ''})
+        pool = []
+        for _sc, m in cands[:POOL]:
+            pool.append({'n': len(pool) + 1, 'itemId': m['id'],
+                         'title': (m.get('title') or '')[:120], 'cover': m.get('cover') or ''})
+        picked = filter_clean(pool, pool, cache)[:max(1, args.top)]
+        for i, c in enumerate(picked):
+            c['n'] = i + 1
         out[lid] = picked
-        print(f'  {lid}: {len(picked)} candidates', flush=True)
+        print(f'  {lid}: {len(picked)} candidates (pool {len(pool)})', flush=True)
 
     json.dump(out, open(args.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     ids = list(rules)
@@ -254,7 +310,7 @@ def main():
         chunk = ids[p:p + per]
         rows = [{'leaf': lid, 'cands': out.get(lid) or []} for lid in chunk]
         path = os.path.join(args.sheet_dir, f'cover_candidates_{p // per + 1}.png')
-        render_sheet(rows, path)
+        render_sheet(rows, path, thumb=args.thumb, blobs=cache)
         pages.append(path)
         print('  sheet', path, flush=True)
     print(f'CANDIDATES leaves={len(out)} pages={len(pages)} out={args.out}')

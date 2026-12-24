@@ -14,12 +14,16 @@
   "远征"
  ],
  "clothing-casual-pants": [
-  "lv",
   "gucci",
+  "lv",
   "dior",
   "moncler",
   "蒙口",
-  "prada"
+  "prada",
+  "卫裤",
+  "长裤",
+  "休闲裤",
+  "运动裤"
  ],
  "clothing-children-s-clothing": [
   "moncler",
@@ -27,7 +31,11 @@
   "burberry",
   "大鹅",
   "1996",
-  "maya"
+  "maya",
+  "童装",
+  "儿童",
+  "毛衣",
+  "卫衣"
  ],
  "clothing-coats": [
   "maxmara",
@@ -46,6 +54,7 @@
  "clothing-down-jacket": [
   "moncler",
   "maya",
+  "彩虹",
   "1996",
   "canada goose",
   "大鹅",
@@ -55,7 +64,10 @@
   "dior",
   "chanel",
   "lv",
-  "miu"
+  "miu",
+  "连衣裙",
+  "长裙",
+  "裙子"
  ],
  "clothing-gucci": [
   "双g",
@@ -92,16 +104,20 @@
   "四叶草"
  ],
  "clothing-moncler": [
+  "彩虹",
   "maya",
   "玛雅",
   "maya 70"
  ],
  "clothing-other-down-jackets": [
-  "moncler",
-  "maya",
+  "始祖鸟",
+  "北面",
+  "tnf",
+  "1996",
   "canada goose",
   "大鹅",
-  "1996"
+  "moncler",
+  "maya"
  ],
  "clothing-polo-shirt-polo": [
   "burberry",
@@ -136,28 +152,34 @@
   "lv",
   "dior",
   "moncler",
-  "burberry"
+  "burberry",
+  "短裤"
  ],
  "clothing-skirts": [
   "dior",
   "chanel",
   "lv",
   "miu",
-  "prada"
+  "prada",
+  "半身裙",
+  "短裙",
+  "裙子"
  ],
  "clothing-suit": [
   "gucci",
   "prada",
   "dior",
   "lv",
-  "西装"
+  "西装",
+  "正装"
  ],
  "clothing-suit-trousers": [
   "gucci",
   "lv",
   "dior",
   "prada",
-  "西裤"
+  "西裤",
+  "长裤"
  ],
  "clothing-sweater": [
   "moncler",
@@ -170,7 +192,9 @@
   "1996",
   "nuptse",
   "北面1996",
-  "1990"
+  "1990",
+  "黑色",
+  "羽绒服"
  ],
  "clothing-waistcoat": [
   "moncler",
@@ -182,6 +206,8 @@
  "clothing-windbreaker": [
   "始祖鸟",
   "arc",
+  "冲锋衣",
+  "夹克",
   "moncler",
   "北面",
   "tnf",
@@ -192,6 +218,10 @@
   "dior",
   "chanel",
   "lv",
-  "gucci"
+  "gucci",
+  "女装",
+  "开衫",
+  "针织",
+  "毛衣"
  ]
 }
