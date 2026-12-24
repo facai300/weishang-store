@@ -1,0 +1,67 @@
+name: covers-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview | production'
+        default: 'preview'
+      base:
+        description: 'site to mirror catalog from (empty = default for mode)'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Resolve mirror base
+        id: base
+        run: |
+          BASE="${{ inputs.base }}"
+          if [ -z "$BASE" ]; then
+            if [ "${{ inputs.mode }}" = "production" ]; then
+              BASE="https://weishang-store.pages.dev"
+            else
+              BASE="https://preview-catalog.weishang-store.pages.dev"
+            fi
+          fi
+          echo "url=$BASE" >> "$GITHUB_OUTPUT"
+          echo "mirror from $BASE"
+      - name: Mirror catalog and patch covers
+        run: |
+          python3 scripts/mirror_catalog.py --base "${{ steps.base.outputs.url }}" \
+            --out public/catalog --covers data/leaf_covers.json
+      - name: Build site
+        run: npm run build
+      - name: Site budget
+        run: python3 scripts/check_site_budget.py --dist dist --forbid catalog/search-index.json --forbid-dir images
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ "${{ inputs.mode }}" = "production" ]; then
+            npx wrangler pages deploy dist --project-name weishang-store --commit-dirty=true
+          else
+            npx wrangler pages deploy dist --project-name weishang-store --branch preview-catalog --commit-dirty=true
+          fi
+      - name: Verify site
+        run: |
+          if [ "${{ inputs.mode }}" = "production" ]; then
+            python3 scripts/verify_site.py --base-url https://weishang-store.pages.dev --check-proxy
+          else
+            python3 scripts/verify_site.py --base-url https://preview-catalog.weishang-store.pages.dev
+          fi
