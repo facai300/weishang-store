@@ -1,382 +1,892 @@
 {
- "clothing-burberry": [
-  "格纹",
-  "burberry",
-  "巴宝莉",
-  "战马",
-  "tb"
- ],
- "clothing-canadagoose": [
-  "expedition",
-  "langford",
-  "chilliwack",
-  "加拿大鹅",
-  "远征"
- ],
- "clothing-casual-pants": [
-  "gucci",
-  "lv",
-  "dior",
-  "moncler",
-  "蒙口",
-  "prada",
-  "卫裤",
-  "长裤",
-  "休闲裤",
-  "运动裤"
- ],
- "clothing-children-s-clothing": [
-  "moncler",
-  "gucci",
-  "burberry",
-  "大鹅",
-  "1996",
-  "maya",
-  "童装",
-  "儿童",
-  "毛衣",
-  "卫衣"
- ],
- "clothing-coats": [
-  "maxmara",
-  "max mara",
-  "101801",
-  "burberry",
-  "巴宝莉",
-  "大衣"
- ],
- "clothing-dior": [
-  "oblique",
-  "老花",
-  "提花",
-  "满印"
- ],
- "clothing-down-jacket": [
-  "moncler",
-  "maya",
-  "彩虹",
-  "1996",
-  "canada goose",
-  "大鹅",
-  "蒙口"
- ],
- "clothing-dresses": [
-  "dior",
-  "chanel",
-  "lv",
-  "miu",
-  "连衣裙",
-  "长裙",
-  "裙子"
- ],
- "clothing-gucci": [
-  "双g",
-  "gg",
-  "老花",
-  "jacquard"
- ],
- "clothing-hoodie": [
-  "gucci",
-  "moncler",
-  "lv",
-  "balenciaga",
-  "三叶草"
- ],
- "clothing-jacket": [
-  "moncler",
-  "prada",
-  "gucci",
-  "lv",
-  "始祖鸟",
-  "arc"
- ],
- "clothing-jeans": [
-  "lv",
-  "gucci",
-  "芬迪",
-  "fendi",
-  "巴宝莉"
- ],
- "clothing-louis-vuitton": [
-  "老花",
-  "monogram",
-  "lv 羽绒",
-  "四叶草"
- ],
- "clothing-moncler": [
-  "彩虹",
-  "maya",
-  "玛雅",
-  "maya 70"
- ],
- "clothing-other-down-jackets": [
-  "始祖鸟",
-  "北面",
-  "tnf",
-  "1996",
-  "canada goose",
-  "大鹅",
-  "moncler",
-  "maya"
- ],
- "clothing-polo-shirt-polo": [
-  "burberry",
-  "gucci",
-  "prada",
-  "moncler",
-  "tb"
- ],
- "clothing-prada": [
-  "三角",
-  "尼龙",
-  "prada",
-  "三角标"
- ],
- "clothing-shirt": [
-  "burberry",
-  "gucci",
-  "prada",
-  "dior",
-  "lv"
- ],
- "clothing-short-sleeves": [
-  "gucci",
-  "lv",
-  "dior",
-  "moncler",
-  "burberry",
-  "prada"
- ],
- "clothing-shorts": [
-  "gucci",
-  "lv",
-  "dior",
-  "moncler",
-  "burberry",
-  "短裤"
- ],
- "clothing-skirts": [
-  "dior",
-  "chanel",
-  "lv",
-  "miu",
-  "prada",
-  "半身裙",
-  "短裙",
-  "裙子"
- ],
- "clothing-suit": [
-  "gucci",
-  "prada",
-  "dior",
-  "lv",
-  "西装",
-  "正装"
- ],
- "clothing-suit-trousers": [
-  "gucci",
-  "lv",
-  "dior",
-  "prada",
-  "西裤",
-  "长裤"
- ],
- "clothing-sweater": [
-  "moncler",
-  "lv",
-  "gucci",
-  "burberry",
-  "prada"
- ],
- "clothing-the-north-face": [
-  "1996",
-  "nuptse",
-  "北面1996",
-  "1990",
-  "黑色",
-  "羽绒服"
- ],
- "clothing-waistcoat": [
-  "moncler",
-  "gucci",
-  "prada",
-  "lv",
-  "马甲"
- ],
- "clothing-windbreaker": [
-  "始祖鸟",
-  "arc",
-  "冲锋衣",
-  "夹克",
-  "moncler",
-  "北面",
-  "tnf",
-  "1996"
- ],
- "clothing-women": [
-  "moncler",
-  "dior",
-  "chanel",
-  "lv",
-  "gucci",
-  "女装",
-  "开衫",
-  "针织",
-  "毛衣"
- ],
- "accessories-bracelet": [
-  "cartier",
-  "卡地亚",
-  "love",
-  "钉子",
-  "juste",
-  "vca",
-  "梵克雅宝",
-  "alhambra",
-  "手镯",
-  "手链"
- ],
- "accessories-sunglasses": [
-  "gentle monster",
-  "gm",
-  "dior",
-  "celine",
-  "miumiu",
-  "prada",
-  "rayban",
-  "雷朋",
-  "墨镜",
-  "太阳镜"
- ],
- "accessories-stud-earrings": [
-  "chanel",
-  "dior",
-  "lv",
-  "gucci",
-  "hermes",
-  "vca",
-  "梵克雅宝",
-  "四叶草",
-  "耳钉",
-  "耳环"
- ],
- "accessories-hat": [
-  "lv",
-  "gucci",
-  "dior",
-  "burberry",
-  "chanel",
-  "prada",
-  "帽子",
-  "渔夫帽",
-  "棒球帽"
- ],
- "accessories-couple-s-ring": [
-  "cartier",
-  "love",
-  "钉子",
-  "tiffany",
-  "蒂芙尼",
-  "vca",
-  "宝格丽",
-  "bvlgari",
-  "戒指"
- ],
- "accessories-necklace": [
-  "vca",
-  "梵克雅宝",
-  "四叶草",
-  "alhambra",
-  "cartier",
-  "love",
-  "tiffany",
-  "lv",
-  "项链"
- ],
- "accessories-scarf": [
-  "lv",
-  "gucci",
-  "burberry",
-  "hermes",
-  "dior",
-  "chanel",
-  "围巾",
-  "披肩"
- ],
- "accessories-swimsuit": [
-  "lv",
-  "gucci",
-  "dior",
-  "chanel",
-  "miumiu",
-  "prada",
-  "比基尼",
-  "泳衣"
- ],
- "accessories-decoration": [
-  "lv",
-  "gucci",
-  "dior",
-  "hermes",
-  "装饰",
-  "摆件",
-  "家居",
-  "挂件",
-  "香薰",
-  "花瓶"
- ],
- "accessories-perfume": [
-  "boss",
-  "chanel",
-  "dior",
-  "tom ford",
-  "jo malone",
-  "祖玛龙",
-  "香水"
- ],
- "accessories-hermes": [
-  "hermes",
-  "爱马仕",
-  "birkin",
-  "kelly",
-  "丝巾",
-  "围巾",
-  "皮带"
- ],
- "accessories-electronic-equipment": [
-  "apple",
-  "airpods",
-  "耳机",
-  "充电",
-  "手机壳",
-  "数据线",
-  "电子",
-  "ipad"
- ],
- "bags-chanel": ["classic flap", "cf", " leboy", "leboy", "boy", "22", "19", "菱格", "香奈儿", "chanel"],
- "bags-prada": ["尼龙", "re-edition", "re edition", "三角", "杀手", "hobo", "prada", "普拉达"],
- "bags-lv-bag": ["neverfull", "speedy", "alma", "carryall", "keepall", "老花", "monogram", "邮差", "lv", "路易威登"],
- "bags-bottega-veneta": ["jodie", "cassette", "andiamo", "编织", "intrecciato", "葆蝶", "bottega"],
- "bags-balenciaga": ["le cagole", "cagole", "hourglass", "city", "机车", "沙漏", "巴黎世家", "balenciaga"],
- "bags-dior": ["lady", "book tote", "saddle", "马鞍", "戴妃", "oblique", "tote", "dior", "迪奥"],
- "bags-coach": ["tabby", "willow", "tote", "蔻驰", "coach", "老花"],
- "bags-gucci": ["marmont", "ophidia", "dionysus", "bamboo", "1955", "jackie", "酒神", "竹节", "gucci", "古驰"],
- "bags-hermes": ["birkin", "kelly", "constance", "picotin", "evelyne", "lindy", "铂金", "凯莉", "菜篮子", "hermes", "爱马仕"],
- "bags-goyard": ["st louis", "saint louis", "托特", "狗牙", "goyard", "戈雅"],
- "bags-burberry": ["格纹", "vintage check", "lola", "title", "tb", "burberry", "巴宝莉"],
- "bags-fendi": ["peekaboo", "baguette", "法棍", "小怪兽", "sunshine", "by the way", "fendi", "芬迪"],
- "bags-hot-selling-bags": ["neverfull", "carryall", "marmont", "book tote", "lady", "托特", "老花", "lv", "gucci", "dior"],
- "bags-ysl": ["loulou", "niki", "sunset", "kate", "链条", "圣罗兰", "ysl", "saint laurent"],
- "bags-mcm": ["双肩", "托特", "满印", "stark", "干邑", "mcm"],
- "bags-purse": ["钱包", "卡包", "长夹", "短夹", "拉链", "zip", "lv", "gucci", "chanel"],
- "bags-suitcase": ["行李箱", "登机箱", "拉杆", "suitcase", "rimowa", "日默瓦"],
- "bags-loewe": ["puzzle", "flamenco", "basket", "gate", "吊床", "几何", "loewe", "罗意威"],
- "bags-bvlgari": ["serpenti", "蛇头", "宝格丽", "snake", "bvlgari"],
- "bags-women-s-backpack": ["双肩包", "backpack", "女士", "lv", "gucci", "prada", "chanel"],
- "bags-celine": ["triomphe", "凯旋门", "luggage", "ava", "box", "豆腐包", "celine", "赛琳"],
- "bags-miumiu": ["wander", "arcadie", "matelasse", "褶皱", "miu", "缪缪"],
- "bags-briefcase": ["公文包", "briefcase", "男士", "电脑包", "lv", "prada", "gucci"],
- "bags-lv": ["neverfull", "speedy", "alma", "carryall", "keepall", "老花", "monogram", "托特", "lv"],
- "bags-men-s-backpack": ["双肩包", "backpack", "男士", "lv", "gucci", "prada", "moncler"],
- "bags-hand-bag": ["手拿包", "clutch", "晚宴", "手包", "lv", "gucci", "chanel"]
+  "clothing-burberry": [
+    "格纹",
+    "burberry",
+    "巴宝莉",
+    "战马",
+    "tb"
+  ],
+  "clothing-canadagoose": [
+    "expedition",
+    "langford",
+    "chilliwack",
+    "加拿大鹅",
+    "远征"
+  ],
+  "clothing-casual-pants": [
+    "gucci",
+    "lv",
+    "dior",
+    "moncler",
+    "蒙口",
+    "prada",
+    "卫裤",
+    "长裤",
+    "休闲裤",
+    "运动裤"
+  ],
+  "clothing-children-s-clothing": [
+    "moncler",
+    "gucci",
+    "burberry",
+    "大鹅",
+    "1996",
+    "maya",
+    "童装",
+    "儿童",
+    "毛衣",
+    "卫衣"
+  ],
+  "clothing-coats": [
+    "maxmara",
+    "max mara",
+    "101801",
+    "burberry",
+    "巴宝莉",
+    "大衣"
+  ],
+  "clothing-dior": [
+    "oblique",
+    "老花",
+    "提花",
+    "满印"
+  ],
+  "clothing-down-jacket": [
+    "moncler",
+    "maya",
+    "彩虹",
+    "1996",
+    "canada goose",
+    "大鹅",
+    "蒙口"
+  ],
+  "clothing-dresses": [
+    "dior",
+    "chanel",
+    "lv",
+    "miu",
+    "连衣裙",
+    "长裙",
+    "裙子"
+  ],
+  "clothing-gucci": [
+    "双g",
+    "gg",
+    "老花",
+    "jacquard"
+  ],
+  "clothing-hoodie": [
+    "gucci",
+    "moncler",
+    "lv",
+    "balenciaga",
+    "三叶草"
+  ],
+  "clothing-jacket": [
+    "moncler",
+    "prada",
+    "gucci",
+    "lv",
+    "始祖鸟",
+    "arc"
+  ],
+  "clothing-jeans": [
+    "lv",
+    "gucci",
+    "芬迪",
+    "fendi",
+    "巴宝莉"
+  ],
+  "clothing-louis-vuitton": [
+    "老花",
+    "monogram",
+    "lv 羽绒",
+    "四叶草"
+  ],
+  "clothing-moncler": [
+    "彩虹",
+    "maya",
+    "玛雅",
+    "maya 70"
+  ],
+  "clothing-other-down-jackets": [
+    "始祖鸟",
+    "北面",
+    "tnf",
+    "1996",
+    "canada goose",
+    "大鹅",
+    "moncler",
+    "maya"
+  ],
+  "clothing-polo-shirt-polo": [
+    "burberry",
+    "gucci",
+    "prada",
+    "moncler",
+    "tb"
+  ],
+  "clothing-prada": [
+    "三角",
+    "尼龙",
+    "prada",
+    "三角标"
+  ],
+  "clothing-shirt": [
+    "burberry",
+    "gucci",
+    "prada",
+    "dior",
+    "lv"
+  ],
+  "clothing-short-sleeves": [
+    "gucci",
+    "lv",
+    "dior",
+    "moncler",
+    "burberry",
+    "prada"
+  ],
+  "clothing-shorts": [
+    "gucci",
+    "lv",
+    "dior",
+    "moncler",
+    "burberry",
+    "短裤"
+  ],
+  "clothing-skirts": [
+    "dior",
+    "chanel",
+    "lv",
+    "miu",
+    "prada",
+    "半身裙",
+    "短裙",
+    "裙子"
+  ],
+  "clothing-suit": [
+    "gucci",
+    "prada",
+    "dior",
+    "lv",
+    "西装",
+    "正装"
+  ],
+  "clothing-suit-trousers": [
+    "gucci",
+    "lv",
+    "dior",
+    "prada",
+    "西裤",
+    "长裤"
+  ],
+  "clothing-sweater": [
+    "moncler",
+    "lv",
+    "gucci",
+    "burberry",
+    "prada"
+  ],
+  "clothing-the-north-face": [
+    "1996",
+    "nuptse",
+    "北面1996",
+    "1990",
+    "黑色",
+    "羽绒服"
+  ],
+  "clothing-waistcoat": [
+    "moncler",
+    "gucci",
+    "prada",
+    "lv",
+    "马甲"
+  ],
+  "clothing-windbreaker": [
+    "始祖鸟",
+    "arc",
+    "冲锋衣",
+    "夹克",
+    "moncler",
+    "北面",
+    "tnf",
+    "1996"
+  ],
+  "clothing-women": [
+    "moncler",
+    "dior",
+    "chanel",
+    "lv",
+    "gucci",
+    "女装",
+    "开衫",
+    "针织",
+    "毛衣"
+  ],
+  "accessories-bracelet": [
+    "cartier",
+    "卡地亚",
+    "love",
+    "钉子",
+    "juste",
+    "vca",
+    "梵克雅宝",
+    "alhambra",
+    "手镯",
+    "手链"
+  ],
+  "accessories-sunglasses": [
+    "gentle monster",
+    "gm",
+    "dior",
+    "celine",
+    "miumiu",
+    "prada",
+    "rayban",
+    "雷朋",
+    "墨镜",
+    "太阳镜"
+  ],
+  "accessories-stud-earrings": [
+    "chanel",
+    "dior",
+    "lv",
+    "gucci",
+    "hermes",
+    "vca",
+    "梵克雅宝",
+    "四叶草",
+    "耳钉",
+    "耳环"
+  ],
+  "accessories-hat": [
+    "lv",
+    "gucci",
+    "dior",
+    "burberry",
+    "chanel",
+    "prada",
+    "帽子",
+    "渔夫帽",
+    "棒球帽"
+  ],
+  "accessories-couple-s-ring": [
+    "cartier",
+    "love",
+    "钉子",
+    "tiffany",
+    "蒂芙尼",
+    "vca",
+    "宝格丽",
+    "bvlgari",
+    "戒指"
+  ],
+  "accessories-necklace": [
+    "vca",
+    "梵克雅宝",
+    "四叶草",
+    "alhambra",
+    "cartier",
+    "love",
+    "tiffany",
+    "lv",
+    "项链"
+  ],
+  "accessories-scarf": [
+    "lv",
+    "gucci",
+    "burberry",
+    "hermes",
+    "dior",
+    "chanel",
+    "围巾",
+    "披肩"
+  ],
+  "accessories-swimsuit": [
+    "lv",
+    "gucci",
+    "dior",
+    "chanel",
+    "miumiu",
+    "prada",
+    "比基尼",
+    "泳衣"
+  ],
+  "accessories-decoration": [
+    "lv",
+    "gucci",
+    "dior",
+    "hermes",
+    "装饰",
+    "摆件",
+    "家居",
+    "挂件",
+    "香薰",
+    "花瓶"
+  ],
+  "accessories-perfume": [
+    "boss",
+    "chanel",
+    "dior",
+    "tom ford",
+    "jo malone",
+    "祖玛龙",
+    "香水"
+  ],
+  "accessories-hermes": [
+    "hermes",
+    "爱马仕",
+    "birkin",
+    "kelly",
+    "丝巾",
+    "围巾",
+    "皮带"
+  ],
+  "accessories-electronic-equipment": [
+    "apple",
+    "airpods",
+    "耳机",
+    "充电",
+    "手机壳",
+    "数据线",
+    "电子",
+    "ipad"
+  ],
+  "bags-chanel": [
+    "classic flap",
+    "cf",
+    " leboy",
+    "leboy",
+    "boy",
+    "22",
+    "19",
+    "菱格",
+    "香奈儿",
+    "chanel"
+  ],
+  "bags-prada": [
+    "尼龙",
+    "re-edition",
+    "re edition",
+    "三角",
+    "杀手",
+    "hobo",
+    "prada",
+    "普拉达"
+  ],
+  "bags-lv-bag": [
+    "neverfull",
+    "speedy",
+    "alma",
+    "carryall",
+    "keepall",
+    "老花",
+    "monogram",
+    "邮差",
+    "lv",
+    "路易威登"
+  ],
+  "bags-bottega-veneta": [
+    "jodie",
+    "cassette",
+    "andiamo",
+    "编织",
+    "intrecciato",
+    "葆蝶",
+    "bottega"
+  ],
+  "bags-balenciaga": [
+    "le cagole",
+    "cagole",
+    "hourglass",
+    "city",
+    "机车",
+    "沙漏",
+    "巴黎世家",
+    "balenciaga"
+  ],
+  "bags-dior": [
+    "lady",
+    "book tote",
+    "saddle",
+    "马鞍",
+    "戴妃",
+    "oblique",
+    "tote",
+    "dior",
+    "迪奥"
+  ],
+  "bags-coach": [
+    "tabby",
+    "willow",
+    "tote",
+    "蔻驰",
+    "coach",
+    "老花"
+  ],
+  "bags-gucci": [
+    "marmont",
+    "ophidia",
+    "dionysus",
+    "bamboo",
+    "1955",
+    "jackie",
+    "酒神",
+    "竹节",
+    "gucci",
+    "古驰"
+  ],
+  "bags-hermes": [
+    "birkin",
+    "kelly",
+    "constance",
+    "picotin",
+    "evelyne",
+    "lindy",
+    "铂金",
+    "凯莉",
+    "菜篮子",
+    "hermes",
+    "爱马仕"
+  ],
+  "bags-goyard": [
+    "st louis",
+    "saint louis",
+    "托特",
+    "狗牙",
+    "goyard",
+    "戈雅"
+  ],
+  "bags-burberry": [
+    "格纹",
+    "vintage check",
+    "lola",
+    "title",
+    "tb",
+    "burberry",
+    "巴宝莉"
+  ],
+  "bags-fendi": [
+    "peekaboo",
+    "baguette",
+    "法棍",
+    "小怪兽",
+    "sunshine",
+    "by the way",
+    "fendi",
+    "芬迪"
+  ],
+  "bags-hot-selling-bags": [
+    "neverfull",
+    "carryall",
+    "marmont",
+    "book tote",
+    "lady",
+    "托特",
+    "老花",
+    "lv",
+    "gucci",
+    "dior"
+  ],
+  "bags-ysl": [
+    "loulou",
+    "niki",
+    "sunset",
+    "kate",
+    "链条",
+    "圣罗兰",
+    "ysl",
+    "saint laurent"
+  ],
+  "bags-mcm": [
+    "双肩",
+    "托特",
+    "满印",
+    "stark",
+    "干邑",
+    "mcm"
+  ],
+  "bags-purse": [
+    "钱包",
+    "卡包",
+    "长夹",
+    "短夹",
+    "拉链",
+    "zip",
+    "lv",
+    "gucci",
+    "chanel"
+  ],
+  "bags-suitcase": [
+    "行李箱",
+    "登机箱",
+    "拉杆",
+    "suitcase",
+    "rimowa",
+    "日默瓦"
+  ],
+  "bags-loewe": [
+    "puzzle",
+    "flamenco",
+    "basket",
+    "gate",
+    "吊床",
+    "几何",
+    "loewe",
+    "罗意威"
+  ],
+  "bags-bvlgari": [
+    "serpenti",
+    "蛇头",
+    "宝格丽",
+    "snake",
+    "bvlgari"
+  ],
+  "bags-women-s-backpack": [
+    "双肩包",
+    "backpack",
+    "女士",
+    "lv",
+    "gucci",
+    "prada",
+    "chanel"
+  ],
+  "bags-celine": [
+    "triomphe",
+    "凯旋门",
+    "luggage",
+    "ava",
+    "box",
+    "豆腐包",
+    "celine",
+    "赛琳"
+  ],
+  "bags-miumiu": [
+    "wander",
+    "arcadie",
+    "matelasse",
+    "褶皱",
+    "miu",
+    "缪缪"
+  ],
+  "bags-briefcase": [
+    "公文包",
+    "briefcase",
+    "男士",
+    "电脑包",
+    "lv",
+    "prada",
+    "gucci"
+  ],
+  "bags-lv": [
+    "neverfull",
+    "speedy",
+    "alma",
+    "carryall",
+    "keepall",
+    "老花",
+    "monogram",
+    "托特",
+    "lv"
+  ],
+  "bags-men-s-backpack": [
+    "双肩包",
+    "backpack",
+    "男士",
+    "lv",
+    "gucci",
+    "prada",
+    "moncler"
+  ],
+  "bags-hand-bag": [
+    "手拿包",
+    "clutch",
+    "晚宴",
+    "手包",
+    "lv",
+    "gucci",
+    "chanel"
+  ],
+  "sneakers-air-jordon": [
+    "air jordan 1",
+    "aj1",
+    "乔丹",
+    "jordan"
+  ],
+  "sneakers-gucci-shoes": [
+    "gucci",
+    "古驰",
+    "ace",
+    "板鞋",
+    "screw"
+  ],
+  "sneakers-louis-vuitton-shoes-lv": [
+    "louis vuitton",
+    "lv",
+    "trainer",
+    "老花",
+    "路易威登"
+  ],
+  "sneakers-new-balance": [
+    "new balance",
+    "nb",
+    "327",
+    "550",
+    "9060",
+    "990"
+  ],
+  "sneakers-children-s-shoes": [
+    "童鞋",
+    "kids",
+    "儿童",
+    "小童"
+  ],
+  "sneakers-amiri": [
+    "amiri",
+    "埃米尔",
+    "骨头",
+    "skel"
+  ],
+  "sneakers-w-slippers-and-sandals": [
+    "拖鞋",
+    "凉鞋",
+    "slipper",
+    "sandal",
+    "一字"
+  ],
+  "sneakers-asics": [
+    "asics",
+    "亚瑟士",
+    "gel",
+    "kayano",
+    "1090",
+    "1130"
+  ],
+  "sneakers-high-heels-collection": [
+    "高跟鞋",
+    "高跟",
+    "细跟",
+    "尖头",
+    "heel"
+  ],
+  "sneakers-nike-shoes": [
+    "nike",
+    "耐克",
+    "af1",
+    "air force",
+    "空军"
+  ],
+  "sneakers-hermes-shoes": [
+    "hermes",
+    "爱马仕",
+    "chypre",
+    "板鞋",
+    "拖鞋"
+  ],
+  "sneakers-air-force-series": [
+    "air force",
+    "af1",
+    "空军",
+    "白"
+  ],
+  "sneakers-loewe": [
+    "loewe",
+    "罗意威",
+    "flow",
+    "puzzle",
+    "德训"
+  ],
+  "sneakers-balenciaga": [
+    "balenciaga",
+    "巴黎世家",
+    "triple s",
+    "track",
+    "3xl",
+    "speed"
+  ],
+  "sneakers-burberry": [
+    "burberry",
+    "巴宝莉",
+    "格纹",
+    "check"
+  ],
+  "sneakers-givenchy": [
+    "givenchy",
+    "纪梵希",
+    "板鞋",
+    "4g"
+  ],
+  "sneakers-women-s-boots": [
+    "靴",
+    "短靴",
+    "长靴",
+    "boots",
+    "切尔西"
+  ],
+  "sneakers-dior": [
+    "dior",
+    "迪奥",
+    "b23",
+    "b27",
+    "oblique"
+  ],
+  "sneakers-chanel": [
+    "chanel",
+    "香奈儿",
+    "板鞋",
+    "渔夫"
+  ],
+  "sneakers-dunk-sb": [
+    "dunk",
+    "sb",
+    "板鞋",
+    "低帮"
+  ],
+  "sneakers-off-white": [
+    "off-white",
+    "off white",
+    "out of office",
+    "箭头"
+  ],
+  "sneakers-valentino": [
+    "valentino",
+    "华伦天奴",
+    "铆钉",
+    "rockstud"
+  ],
+  "sneakers-hot-selling-shoes": [
+    "nike",
+    "lv",
+    "gucci",
+    "板鞋",
+    "运动鞋",
+    "白"
+  ],
+  "sneakers-yeezy": [
+    "yeezy",
+    "椰子",
+    "350",
+    "700",
+    "slide"
+  ],
+  "sneakers-air-jordan-4": [
+    "air jordan 4",
+    "aj4",
+    "乔丹4",
+    "jordan 4"
+  ],
+  "sneakers-alexander-mcqueen-shoes": [
+    "mcqueen",
+    "麦昆",
+    "小白鞋",
+    "oversize"
+  ],
+  "sneakers-golden-goose": [
+    "golden goose",
+    "ggdb",
+    "小脏鞋",
+    "star"
+  ],
+  "sneakers-sandals-and-slippers": [
+    "拖鞋",
+    "凉鞋",
+    "sandal",
+    "slipper",
+    "一字"
+  ],
+  "sneakers-lanvin": [
+    "lanvin",
+    "浪凡",
+    "面包鞋",
+    "curb"
+  ],
+  "sneakers-women-s-loafers": [
+    "乐福鞋",
+    "loafer",
+    "厚底",
+    "女"
+  ],
+  "sneakers-dolce-gabbana-dg": [
+    "dolce",
+    "gabbana",
+    "dg",
+    "杜嘉班纳"
+  ],
+  "sneakers-prada": [
+    "prada",
+    "普拉达",
+    "板鞋",
+    "三角",
+    "尼龙"
+  ],
+  "sneakers-balmain": [
+    "balmain",
+    "巴尔曼",
+    "b-court",
+    "b court"
+  ],
+  "sneakers-miumiu": [
+    "miumiu",
+    "miu miu",
+    "缪缪",
+    "板鞋"
+  ],
+  "sneakers-naked-wolfe": [
+    "naked wolfe",
+    "沃尔夫",
+    "厚底"
+  ],
+  "sneakers-fendi": [
+    "fendi",
+    "芬迪",
+    "老花",
+    "match",
+    "flow"
+  ],
+  "sneakers-air-jordan-1": [
+    "air jordan 1",
+    "aj1",
+    "乔丹1",
+    "jordan 1"
+  ],
+  "sneakers-christian-louboutin": [
+    "louboutin",
+    "红底",
+    "萝卜丁",
+    "christian"
+  ],
+  "sneakers-ugg": [
+    "ugg",
+    "雪地靴",
+    "短靴",
+    "mini"
+  ],
+  "sneakers-celine": [
+    "celine",
+    "赛琳",
+    "板鞋",
+    "小白鞋"
+  ],
+  "sneakers-xvessel": [
+    "xvessel",
+    "吴建豪",
+    "帆布",
+    "溶解"
+  ],
+  "sneakers-loro-piana": [
+    "loro piana",
+    "诺悠翩雅",
+    "lp",
+    "白鞋",
+    "乐福"
+  ],
+  "sneakers-men-s-leather-shoes": [
+    "皮鞋",
+    "乐福",
+    "男士",
+    "leather",
+    "oxford",
+    "德比"
+  ]
 }
