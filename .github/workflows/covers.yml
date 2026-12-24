@@ -18,6 +18,9 @@ on:
       grep:
         description: 'optional regex: search all plan titles for this text'
         default: ''
+      only:
+        description: 'comma-separated leaf id prefixes (e.g. accessories)'
+        default: ''
 
 permissions:
   contents: read
@@ -43,6 +46,7 @@ jobs:
         run: |
           python3 scripts/pick_covers.py --plan --top "${{ inputs.top || 6 }}" \
             --pages "${{ inputs.pages || 4 }}" --thumb "${{ inputs.thumb || 170 }}" \
+            --only "${{ inputs.only }}" \
             --out data/leaf_cover_candidates.json --sheet-dir .work/sheets
       - name: Render result sheet
         if: inputs.render_result == 'true'

@@ -223,5 +223,134 @@
   "开衫",
   "针织",
   "毛衣"
+ ],
+ "accessories-bracelet": [
+  "cartier",
+  "卡地亚",
+  "love",
+  "钉子",
+  "juste",
+  "vca",
+  "梵克雅宝",
+  "alhambra",
+  "手镯",
+  "手链"
+ ],
+ "accessories-sunglasses": [
+  "gentle monster",
+  "gm",
+  "dior",
+  "celine",
+  "miumiu",
+  "prada",
+  "rayban",
+  "雷朋",
+  "墨镜",
+  "太阳镜"
+ ],
+ "accessories-stud-earrings": [
+  "chanel",
+  "dior",
+  "lv",
+  "gucci",
+  "hermes",
+  "vca",
+  "梵克雅宝",
+  "四叶草",
+  "耳钉",
+  "耳环"
+ ],
+ "accessories-hat": [
+  "lv",
+  "gucci",
+  "dior",
+  "burberry",
+  "chanel",
+  "prada",
+  "帽子",
+  "渔夫帽",
+  "棒球帽"
+ ],
+ "accessories-couple-s-ring": [
+  "cartier",
+  "love",
+  "钉子",
+  "tiffany",
+  "蒂芙尼",
+  "vca",
+  "宝格丽",
+  "bvlgari",
+  "戒指"
+ ],
+ "accessories-necklace": [
+  "vca",
+  "梵克雅宝",
+  "四叶草",
+  "alhambra",
+  "cartier",
+  "love",
+  "tiffany",
+  "lv",
+  "项链"
+ ],
+ "accessories-scarf": [
+  "lv",
+  "gucci",
+  "burberry",
+  "hermes",
+  "dior",
+  "chanel",
+  "围巾",
+  "披肩"
+ ],
+ "accessories-swimsuit": [
+  "lv",
+  "gucci",
+  "dior",
+  "chanel",
+  "miumiu",
+  "prada",
+  "比基尼",
+  "泳衣"
+ ],
+ "accessories-decoration": [
+  "lv",
+  "gucci",
+  "dior",
+  "hermes",
+  "装饰",
+  "摆件",
+  "家居",
+  "挂件",
+  "香薰",
+  "花瓶"
+ ],
+ "accessories-perfume": [
+  "boss",
+  "chanel",
+  "dior",
+  "tom ford",
+  "jo malone",
+  "祖玛龙",
+  "香水"
+ ],
+ "accessories-hermes": [
+  "hermes",
+  "爱马仕",
+  "birkin",
+  "kelly",
+  "丝巾",
+  "围巾",
+  "皮带"
+ ],
+ "accessories-electronic-equipment": [
+  "apple",
+  "airpods",
+  "耳机",
+  "充电",
+  "手机壳",
+  "数据线",
+  "电子",
+  "ipad"
  ]
 }

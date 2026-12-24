@@ -275,6 +275,7 @@ def main():
     ap.add_argument('--pages', type=int, default=4)
     ap.add_argument('--thumb', type=int, default=170)
     ap.add_argument('--grep', default='', help='search all plan titles for this regex')
+    ap.add_argument('--only', default='', help='comma-separated leaf id prefixes to include')
     ap.add_argument('--out', default=os.path.join(ROOT, 'data', 'leaf_cover_candidates.json'))
     ap.add_argument('--sheet-dir', default='/tmp')
     args = ap.parse_args()
@@ -284,6 +285,9 @@ def main():
         return 0
     base = args.base.rstrip('/')
     rules = json.load(open(RULES, encoding='utf-8'))
+    if args.only:
+        prefixes = [x.strip() for x in args.only.split(',') if x.strip()]
+        rules = {k: v for k, v in rules.items() if any(k.startswith(p) for p in prefixes)}
     if args.grep:
         members = load_plan_items(base, set(), grep=args.grep)
         ms = sorted(members.get('grep') or [], key=lambda x: -(x.get('ts') or 0))
