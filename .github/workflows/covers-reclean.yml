@@ -12,6 +12,9 @@ on:
       prefix:
         description: 'R2 prefix'
         default: 'covers/leaf'
+      leaves:
+        description: 'comma-separated leaf ids (empty = all)'
+        default: ''
 
 permissions:
   contents: read
@@ -34,7 +37,7 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           python3 scripts/reclean_covers.py --model "${{ inputs.model || 'isnet-general-use' }}" \
-            --max-side "${{ inputs.max_side || 900 }}" \
+            --max-side "${{ inputs.max_side || 900 }}" --leaves "${{ inputs.leaves || '' }}" \
             --r2-prefix "${{ inputs.prefix || 'covers/leaf' }}" --out .work/reclean.json
       - uses: actions/upload-artifact@v4
         with:

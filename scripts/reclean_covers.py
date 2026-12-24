@@ -129,10 +129,14 @@ def main():
     ap.add_argument('--model', default='isnet-general-use')
     ap.add_argument('--out', default=os.path.join(ROOT, '.work', 'reclean.json'))
     ap.add_argument('--r2-prefix', default='covers/leaf')
+    ap.add_argument('--leaves', default='', help='comma-separated leaf ids to process only')
     ap.add_argument('--no-upload', action='store_true')
     args = ap.parse_args()
 
     covers = json.load(open(args.covers, encoding='utf-8'))
+    if args.leaves:
+        want = {x.strip() for x in args.leaves.split(',') if x.strip()}
+        covers = {k: v for k, v in covers.items() if k in want}
     items, asset = load_plan_items({v.get('itemId') for v in covers.values()})
     tasks = []
     for lid, pin in covers.items():
