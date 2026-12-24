@@ -15,6 +15,9 @@ on:
       render_result:
         description: 'render 28-cell result from data/leaf_covers.json instead of candidates'
         default: 'false'
+      grep:
+        description: 'optional regex: search all plan titles for this text'
+        default: ''
 
 permissions:
   contents: read
@@ -29,8 +32,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 -m pip install --no-cache-dir requests boto3 pillow
+      - name: Search plan titles
+        if: inputs.grep != ''
+        run: |
+          python3 scripts/pick_covers.py --plan --grep "${{ inputs.grep }}" \
+            --top "${{ inputs.top || 12 }}" --thumb "${{ inputs.thumb || 170 }}" \
+            --out data/leaf_cover_candidates.json --sheet-dir .work/sheets
       - name: Build candidate sheets
-        if: inputs.render_result != 'true'
+        if: inputs.render_result != 'true' && inputs.grep == ''
         run: |
           python3 scripts/pick_covers.py --plan --top "${{ inputs.top || 6 }}" \
             --pages "${{ inputs.pages || 4 }}" --thumb "${{ inputs.thumb || 170 }}" \

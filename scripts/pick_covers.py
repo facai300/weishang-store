@@ -55,7 +55,7 @@ def http_json(url):
         return json.loads(raw)
 
 
-def load_plan_items(base, want):
+def load_plan_items(base, want, grep=''):
     """Fast path for CI: read the build's plan.json.gz straight from R2."""
     manifest = http_json(f'{base}/catalog/manifest.json')
     build = manifest['buildId']
@@ -65,9 +65,16 @@ def load_plan_items(base, want):
     srcs = json.load(open(SOURCES, encoding='utf-8'))['sources']
     name_to_id = {x.get('name'): x['id'] for x in srcs}
     out = {}
+    pat = re.compile(grep, re.I) if grep else None
     for it in plan['items']:
         sid = name_to_id.get(it.get('source'), 'muzi')
         cover = f'{asset}/covers/{sid}/{it["id"]}.webp'
+        if pat is not None:
+            if pat.search(it.get('title') or ''):
+                out.setdefault('grep', []).append({
+                    'id': it['id'], 'title': it.get('title') or '', 'ts': it.get('ts') or 0,
+                    'cover': cover, 'brand': it.get('brand') or ''})
+            continue
         for lid in it.get('leaves') or [it.get('leaf')]:
             if lid in want:
                 out.setdefault(lid, []).append({
@@ -266,6 +273,7 @@ def main():
     ap.add_argument('--top', type=int, default=6)
     ap.add_argument('--pages', type=int, default=4)
     ap.add_argument('--thumb', type=int, default=170)
+    ap.add_argument('--grep', default='', help='search all plan titles for this regex')
     ap.add_argument('--out', default=os.path.join(ROOT, 'data', 'leaf_cover_candidates.json'))
     ap.add_argument('--sheet-dir', default='/tmp')
     args = ap.parse_args()
@@ -275,6 +283,23 @@ def main():
         return 0
     base = args.base.rstrip('/')
     rules = json.load(open(RULES, encoding='utf-8'))
+    if args.grep:
+        members = load_plan_items(base, set(), grep=args.grep)
+        ms = sorted(members.get('grep') or [], key=lambda x: -(x.get('ts') or 0))
+        cache = {}
+        pool = [{'n': i + 1, 'itemId': m['id'], 'title': (m.get('title') or '')[:120],
+                 'cover': m.get('cover') or ''} for i, m in enumerate(ms[:POOL])]
+        picked = filter_clean(pool, pool, cache)[:max(1, args.top)]
+        for i, c in enumerate(picked):
+            c['n'] = i + 1
+        out = {'grep': picked}
+        print(f'grep matches={len(ms)} picked={len(picked)}', flush=True)
+        json.dump(out, open(args.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        os.makedirs(args.sheet_dir, exist_ok=True)
+        path = os.path.join(args.sheet_dir, 'cover_grep.png')
+        render_sheet([{'leaf': args.grep, 'cands': picked}], path, thumb=args.thumb, blobs=cache)
+        print('CANDIDATES leaves=1 pages=1 out=' + args.out)
+        return 0
     if args.plan:
         members = load_plan_items(base, set(rules))
         print(f'loaded {sum(len(v) for v in members.values())} items from plan', flush=True)
