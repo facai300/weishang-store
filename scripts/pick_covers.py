@@ -80,7 +80,8 @@ def load_plan_items(base, want, grep=''):
             if lid in want:
                 out.setdefault(lid, []).append({
                     'id': it['id'], 'title': it.get('title') or '', 'ts': it.get('ts') or 0,
-                    'cover': cover, 'brand': it.get('brand') or ''})
+                    'cover': cover, 'brand': it.get('brand') or '',
+                    'image': it.get('image') or ''})
     return out
 
 
@@ -275,6 +276,7 @@ def main():
     ap.add_argument('--pages', type=int, default=4)
     ap.add_argument('--thumb', type=int, default=170)
     ap.add_argument('--grep', default='', help='search all plan titles for this regex')
+    ap.add_argument('--pins-sheet', action='store_true', help='render clean vs raw for pinned items')
     ap.add_argument('--only', default='', help='comma-separated leaf id prefixes to include')
     ap.add_argument('--out', default=os.path.join(ROOT, 'data', 'leaf_cover_candidates.json'))
     ap.add_argument('--sheet-dir', default='/tmp')
@@ -288,6 +290,22 @@ def main():
     if args.only:
         prefixes = [x.strip() for x in args.only.split(',') if x.strip()]
         rules = {k: v for k, v in rules.items() if any(k.startswith(p) for p in prefixes)}
+    if args.pins_sheet:
+        pins = json.load(open(os.path.join(ROOT, 'data', 'leaf_covers.json'), encoding='utf-8'))
+        members = load_plan_items(base, set(pins))
+        rows = []
+        for lid, pin in pins.items():
+            raw = next((m.get('image') for m in (members.get(lid) or [])
+                        if m['id'] == pin.get('itemId')), '')
+            rows.append({'leaf': lid, 'cands': [
+                {'n': 'clean', 'cover': pin.get('cover') or '', 'title': 'clean'},
+                {'n': 'raw', 'cover': raw, 'title': 'raw'},
+            ]})
+        os.makedirs(args.sheet_dir, exist_ok=True)
+        path = os.path.join(args.sheet_dir, 'pins_raw_vs_clean.png')
+        render_sheet(rows, path, thumb=args.thumb)
+        print('PINS SHEET ' + path)
+        return 0
     if args.grep:
         members = load_plan_items(base, set(), grep=args.grep)
         ms = sorted(members.get('grep') or [], key=lambda x: -(x.get('ts') or 0))

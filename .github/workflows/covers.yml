@@ -21,6 +21,9 @@ on:
       only:
         description: 'comma-separated leaf id prefixes (e.g. accessories)'
         default: ''
+      pins_sheet:
+        description: 'render clean vs raw images for pinned covers'
+        default: 'false'
 
 permissions:
   contents: read
@@ -41,8 +44,13 @@ jobs:
           python3 scripts/pick_covers.py --plan --grep "${{ inputs.grep }}" \
             --top "${{ inputs.top || 12 }}" --thumb "${{ inputs.thumb || 170 }}" \
             --out data/leaf_cover_candidates.json --sheet-dir .work/sheets
+      - name: Render pinned clean vs raw
+        if: inputs.pins_sheet == 'true'
+        run: |
+          python3 scripts/pick_covers.py --plan --pins-sheet \
+            --thumb "${{ inputs.thumb || 220 }}" --sheet-dir .work/sheets
       - name: Build candidate sheets
-        if: inputs.render_result != 'true' && inputs.grep == ''
+        if: inputs.render_result != 'true' && inputs.grep == '' && inputs.pins_sheet != 'true'
         run: |
           python3 scripts/pick_covers.py --plan --top "${{ inputs.top || 6 }}" \
             --pages "${{ inputs.pages || 4 }}" --thumb "${{ inputs.thumb || 170 }}" \
