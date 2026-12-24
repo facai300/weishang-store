@@ -282,6 +282,8 @@ def main():
     ap.add_argument('--grep', default='', help='search all plan titles for this regex')
     ap.add_argument('--pins-sheet', action='store_true', help='render clean vs raw for pinned items')
     ap.add_argument('--only', default='', help='comma-separated leaf id prefixes to include')
+    ap.add_argument('--no-title-filter', action='store_true',
+                    help='skip non-product/BAD_EXTRA title filtering')
     ap.add_argument('--out', default=os.path.join(ROOT, 'data', 'leaf_cover_candidates.json'))
     ap.add_argument('--sheet-dir', default='/tmp')
     args = ap.parse_args()
@@ -344,7 +346,7 @@ def main():
         cands = []
         for m in ms:
             t = m.get('title') or ''
-            if is_non_product(t) or BAD_EXTRA.search(t):
+            if not args.no_title_filter and (is_non_product(t) or BAD_EXTRA.search(t)):
                 continue
             cands.append((score_item(m, keywords), m))
         cands.sort(key=lambda x: (-x[0], -(x[1].get('ts') or 0)))

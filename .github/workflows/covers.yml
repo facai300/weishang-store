@@ -24,6 +24,9 @@ on:
       pins_sheet:
         description: 'render clean vs raw images for pinned covers'
         default: 'false'
+      no_title_filter:
+        description: 'skip bad-title filter'
+        default: 'false'
 
 permissions:
   contents: read
@@ -55,6 +58,7 @@ jobs:
           python3 scripts/pick_covers.py --plan --top "${{ inputs.top || 6 }}" \
             --pages "${{ inputs.pages || 4 }}" --thumb "${{ inputs.thumb || 170 }}" \
             --only "${{ inputs.only }}" \
+            ${{ inputs.no_title_filter == 'true' && '--no-title-filter' || '' }} \
             --out data/leaf_cover_candidates.json --sheet-dir .work/sheets
       - name: Render result sheet
         if: inputs.render_result == 'true'

@@ -724,19 +724,6 @@
     "boots",
     "切尔西"
   ],
-  "sneakers-dior": [
-    "dior",
-    "迪奥",
-    "b23",
-    "b27",
-    "oblique"
-  ],
-  "sneakers-chanel": [
-    "chanel",
-    "香奈儿",
-    "板鞋",
-    "渔夫"
-  ],
   "sneakers-dunk-sb": [
     "dunk",
     "sb",
@@ -862,12 +849,6 @@
     "短靴",
     "mini"
   ],
-  "sneakers-celine": [
-    "celine",
-    "赛琳",
-    "板鞋",
-    "小白鞋"
-  ],
   "sneakers-xvessel": [
     "xvessel",
     "吴建豪",
@@ -888,5 +869,24 @@
     "leather",
     "oxford",
     "德比"
+  ],
+  "sneakers-dior-shoes": [
+    "dior",
+    "迪奥",
+    "b23",
+    "b27",
+    "oblique"
+  ],
+  "sneakers-chanel-shoes": [
+    "chanel",
+    "香奈儿",
+    "板鞋",
+    "渔夫"
+  ],
+  "sneakers-celine-casual-shoes": [
+    "celine",
+    "赛琳",
+    "板鞋",
+    "小白鞋"
   ]
 }
