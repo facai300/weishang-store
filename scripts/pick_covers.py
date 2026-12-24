@@ -294,13 +294,16 @@ def main():
         pins = json.load(open(os.path.join(ROOT, 'data', 'leaf_covers.json'), encoding='utf-8'))
         members = load_plan_items(base, set(pins))
         rows = []
+        raw_map = {}
         for lid, pin in pins.items():
             raw = next((m.get('image') for m in (members.get(lid) or [])
                         if m['id'] == pin.get('itemId')), '')
+            raw_map[lid] = {'itemId': pin.get('itemId'), 'clean': pin.get('cover') or '', 'raw': raw}
             rows.append({'leaf': lid, 'cands': [
                 {'n': 'clean', 'cover': pin.get('cover') or '', 'title': 'clean'},
                 {'n': 'raw', 'cover': raw, 'title': 'raw'},
             ]})
+        json.dump(raw_map, open(args.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         os.makedirs(args.sheet_dir, exist_ok=True)
         path = os.path.join(args.sheet_dir, 'pins_raw_vs_clean.png')
         render_sheet(rows, path, thumb=args.thumb)
