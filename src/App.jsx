@@ -263,19 +263,24 @@ function SearchButton() {
   )
 }
 
+function LeafPicture({ leaf, label }) {
+  const [logoOk, setLogoOk] = useState(true)
+  if (leaf?.logo && logoOk) {
+    return (
+      <img className="leaf-logo" src={leaf.logo} alt={label || ''} loading="lazy"
+           onError={() => setLogoOk(false)} />
+    )
+  }
+  return <CleanImage item={{ image: leaf?.cover, cleanImage: leaf?.coverClean, title: label || '' }} />
+}
+
 function LeafTile({ leaf }) {
   const [lang] = useL()
-  const [logoOk, setLogoOk] = useState(true)
   const label = leafLabel(leaf, lang)
   return (
     <Link to={`/leaf/${leaf.id}`} className="leaf-tile">
       <div className="thumb">
-        {leaf.logo && logoOk ? (
-          <img className="leaf-logo" src={leaf.logo} alt={label} loading="lazy"
-               onError={() => setLogoOk(false)} />
-        ) : (
-          <CleanImage item={{ image: leaf.cover, cleanImage: leaf.coverClean, title: label }} />
-        )}
+        <LeafPicture leaf={leaf} label={label} />
       </div>
       <div className="leaf-name">{label}</div>
       <div className="leaf-count">{leaf.count}</div>
@@ -332,7 +337,7 @@ function Home({ manifest, onContact }) {
   const heroImgs = feed.slice(0, 8)
   return (
     <>
-      <PdpTopBar storeName={manifest.store?.name} onContact={onContact} />
+      <PdpTopBar manifest={manifest} storeName={manifest.store?.name} onContact={onContact} />
       <CategoryHero
         title={manifest.store?.name || t(lang, 'storeName')}
         cn
@@ -488,23 +493,93 @@ function LeafPage({ manifest }) {
   )
 }
 
-function PdpTopBar({ storeName, onContact }) {
+const SECTION_ICONS = {
+  clothing: '👕', sneakers: '👟', bags: '👜', watches: '⌚', belts: '🪢', accessories: '🕶️',
+}
+
+function CategoryPanel({ manifest, open, onClose }) {
   const [lang] = useL()
+  const sections = manifest?.sections || []
+  const [active, setActive] = useState('')
+  useEffect(() => {
+    if (!open) return
+    setActive((cur) => (sections.some((s) => s.id === cur) ? cur : (sections[0]?.id || '')))
+  }, [open, sections])
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+  if (!open) return null
+  const section = sections.find((s) => s.id === active) || sections[0]
+  if (!section) return null
   return (
-    <header className="pdp-topbar">
-      <div className="pdp-top-left">
-        <Link className="pdp-topitem" to="/">☰ <span>{t(lang, 'category')}</span></Link>
-        <Link className="pdp-topitem" to="/search">⌕ <span>{t(lang, 'search')}</span></Link>
+    <div className="cat-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label={t(lang, 'category')}>
+      <div className="cat-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="cat-panel-head">
+          <span>{t(lang, 'category')}</span>
+          <button className="cat-close" onClick={onClose} aria-label={t(lang, 'close')}>✕</button>
+        </div>
+        <div className="cat-panel-body">
+          <div className="cat-side">
+            {sections.map((s) => (
+              <button key={s.id}
+                      className={`cat-side-item${s.id === section.id ? ' active' : ''}`}
+                      onClick={() => setActive(s.id)}>
+                <span className="cat-side-icon" aria-hidden="true">{SECTION_ICONS[s.id] || '•'}</span>
+                <span>{sectionLabel(s, lang)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="cat-main">
+            <Link className="cat-main-head" to={`/section/${section.id}`} onClick={onClose}>
+              <span>{sectionLabel(section, lang)}</span>
+              <span className="cat-arrow" aria-hidden="true">›</span>
+            </Link>
+            <div className="cat-leaf-grid">
+              {section.leaves.map((leaf) => {
+                const label = leafLabel(leaf, lang)
+                return (
+                  <Link key={leaf.id} className="cat-leaf" to={`/leaf/${leaf.id}`} onClick={onClose}>
+                    <div className="thumb"><LeafPicture leaf={leaf} label={label} /></div>
+                    <div className="cat-leaf-name">{label}</div>
+                    <div className="cat-leaf-count">{leaf.count}</div>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </div>
       </div>
-      <div className="pdp-brand">
-        <span className="pdp-logo">{(storeName || t(lang, 'storeName'))[0]}</span>
-        <span>{storeName || t(lang, 'storeName')}</span>
-      </div>
-      <div className="pdp-top-right">
-        <LanguageMenu />
-        <button className="pdp-signin" onClick={onContact}>{t(lang, 'contact')}</button>
-      </div>
-    </header>
+    </div>
+  )
+}
+
+function PdpTopBar({ storeName, manifest, onContact }) {
+  const [lang] = useL()
+  const [panelOpen, setPanelOpen] = useState(false)
+  const closePanel = () => setPanelOpen(false)
+  return (
+    <>
+      <header className="pdp-topbar">
+        <div className="pdp-top-left">
+          <button className="pdp-topitem pdp-topitem-btn" onClick={() => setPanelOpen((v) => !v)}>
+            ☰ <span>{t(lang, 'category')}</span>
+          </button>
+          <Link className="pdp-topitem" to="/search">⌕ <span>{t(lang, 'search')}</span></Link>
+        </div>
+        <div className="pdp-brand">
+          <span className="pdp-logo">{(storeName || t(lang, 'storeName'))[0]}</span>
+          <span>{storeName || t(lang, 'storeName')}</span>
+        </div>
+        <div className="pdp-top-right">
+          <LanguageMenu />
+          <button className="pdp-signin" onClick={onContact}>{t(lang, 'contact')}</button>
+        </div>
+      </header>
+      <CategoryPanel manifest={manifest} open={panelOpen} onClose={closePanel} />
+    </>
   )
 }
 
@@ -548,7 +623,7 @@ function ProductPage({ manifest, onContact }) {
 
   return (
     <div className="pdp-page">
-      <PdpTopBar storeName={manifest?.store?.name} onContact={onContact} />
+      <PdpTopBar manifest={manifest} storeName={manifest?.store?.name} onContact={onContact} />
       <div className="pdp-main-grid">
         <div className="pdp-main-wrap">
           <img
