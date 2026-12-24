@@ -284,6 +284,7 @@ def main():
     ap.add_argument('--only', default='', help='comma-separated leaf id prefixes to include')
     ap.add_argument('--no-title-filter', action='store_true',
                     help='skip non-product/BAD_EXTRA title filtering')
+    ap.add_argument('--pool', type=int, default=POOL)
     ap.add_argument('--out', default=os.path.join(ROOT, 'data', 'leaf_cover_candidates.json'))
     ap.add_argument('--sheet-dir', default='/tmp')
     args = ap.parse_args()
@@ -351,7 +352,7 @@ def main():
             cands.append((score_item(m, keywords), m))
         cands.sort(key=lambda x: (-x[0], -(x[1].get('ts') or 0)))
         pool = []
-        for _sc, m in cands[:POOL]:
+        for _sc, m in cands[:max(args.top, args.pool)]:
             pool.append({'n': len(pool) + 1, 'itemId': m['id'],
                          'title': (m.get('title') or '')[:120], 'cover': m.get('cover') or ''})
         picked = filter_clean(pool, pool, cache)[:max(1, args.top)]

@@ -27,6 +27,9 @@ on:
       no_title_filter:
         description: 'skip bad-title filter'
         default: 'false'
+      pool:
+        description: 'how many scored items to inspect per leaf'
+        default: '60'
 
 permissions:
   contents: read
@@ -59,6 +62,7 @@ jobs:
             --pages "${{ inputs.pages || 4 }}" --thumb "${{ inputs.thumb || 170 }}" \
             --only "${{ inputs.only }}" \
             ${{ inputs.no_title_filter == 'true' && '--no-title-filter' || '' }} \
+            --pool "${{ inputs.pool || 60 }}" \
             --out data/leaf_cover_candidates.json --sheet-dir .work/sheets
       - name: Render result sheet
         if: inputs.render_result == 'true'
