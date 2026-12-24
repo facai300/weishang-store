@@ -22,7 +22,8 @@ RULES = os.path.join(ROOT, 'data', 'leaf_cover_rules.json')
 SOURCES = os.path.join(ROOT, 'data', 'sources.json')
 BAD_EXTRA = re.compile(
     r'直播|视频|截图|聊天|发货|物流|实拍|尺码|码数|表格|下单|组合图?|二维码|现货发'
-    r'|挂拍|挂架|衣架|平铺|玩偶|公仔|玩具|特价|清仓|福利|秒杀|小票', re.I)
+    r'|挂拍|挂架|衣架|平铺|玩偶|公仔|玩具|特价|清仓|福利|秒杀|小票'
+    r'|招代理|一件代发|代理|加盟|客服|微信|水印|模特|真人|上身|试戴|佩戴|手拿|手持|拼图', re.I)
 MIN_CLEAR = 0.08  # at least this share of the cut-out must be transparent
 POOL = 60         # how many scored items per leaf to inspect for a clean cut-out
 

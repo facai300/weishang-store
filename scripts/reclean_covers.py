@@ -52,6 +52,44 @@ def load_plan_items(pin_ids):
     return found, asset
 
 
+def drop_islands(out):
+    """Remove tiny detached mask specks (floating logos, dust, stray fragments)."""
+    import numpy as np
+    from PIL import Image
+    w, h = out.size
+    a = out.getchannel('A')
+    s = 256.0 / max(w, h)
+    sw, sh = max(1, int(w * s)), max(1, int(h * s))
+    small = a.resize((sw, sh), Image.BILINEAR)
+    arr = np.array(small) > 24
+    labels = np.zeros(arr.shape, dtype=np.int32)
+    cur = 0
+    areas = {}
+    for y, x in np.argwhere(arr):
+        if labels[y, x]:
+            continue
+        cur += 1
+        stack = [(int(y), int(x))]
+        labels[y, x] = cur
+        area = 0
+        while stack:
+            cy, cx = stack.pop()
+            area += 1
+            for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                if 0 <= ny < sh and 0 <= nx < sw and arr[ny, nx] and not labels[ny, nx]:
+                    labels[ny, nx] = cur
+                    stack.append((ny, nx))
+        areas[cur] = area
+    if len(areas) > 1:
+        biggest = max(areas.values())
+        keep = [k for k, v in areas.items() if v >= biggest * 0.08]
+        keep_mask = Image.fromarray(
+            (np.isin(labels, keep).astype(np.uint8) * 255), 'L').resize((w, h), Image.NEAREST)
+        a = Image.composite(a, Image.new('L', (w, h), 0), keep_mask)
+        out.putalpha(a)
+    return out
+
+
 def recut(url, max_side, model):
     from PIL import Image, ImageFilter
     from rembg import new_session, remove
@@ -64,6 +102,7 @@ def recut(url, max_side, model):
     out = remove(img, session=_SESSION, post_process_mask=True)
     if out.mode != 'RGBA':
         out = out.convert('RGBA')
+    out = drop_islands(out)
     bbox = out.getchannel('A').getbbox()
     if not bbox:
         raise RuntimeError('empty alpha')
@@ -89,6 +128,7 @@ def main():
     ap.add_argument('--max-side', type=int, default=900)
     ap.add_argument('--model', default='isnet-general-use')
     ap.add_argument('--out', default=os.path.join(ROOT, '.work', 'reclean.json'))
+    ap.add_argument('--r2-prefix', default='covers/leaf')
     ap.add_argument('--no-upload', action='store_true')
     args = ap.parse_args()
 
@@ -113,7 +153,7 @@ def main():
             fail += 1
             print(f'::warning::reclean failed {lid}: {str(e)[:120]}', flush=True)
             continue
-        key = f'covers/leaf/{sid}/{item_id}.webp'
+        key = f'{args.r2_prefix.rstrip("/")}/{sid}/{item_id}.webp'
         if not args.no_upload:
             from lib import r2
             fd, tmp = tempfile.mkstemp(suffix='.webp')

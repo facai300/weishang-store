@@ -9,6 +9,9 @@ on:
       max_side:
         description: 'output max side px'
         default: '900'
+      prefix:
+        description: 'R2 prefix'
+        default: 'covers/leaf'
 
 permissions:
   contents: read
@@ -31,7 +34,8 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           python3 scripts/reclean_covers.py --model "${{ inputs.model || 'isnet-general-use' }}" \
-            --max-side "${{ inputs.max_side || 900 }}" --out .work/reclean.json
+            --max-side "${{ inputs.max_side || 900 }}" \
+            --r2-prefix "${{ inputs.prefix || 'covers/leaf' }}" --out .work/reclean.json
       - uses: actions/upload-artifact@v4
         with:
           name: reclean-map
