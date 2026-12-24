@@ -73,7 +73,8 @@ def load_plan_items(base, want, grep=''):
             if pat.search(it.get('title') or ''):
                 out.setdefault('grep', []).append({
                     'id': it['id'], 'title': it.get('title') or '', 'ts': it.get('ts') or 0,
-                    'cover': cover, 'brand': it.get('brand') or ''})
+                    'cover': cover, 'brand': it.get('brand') or '',
+                    'leaves': it.get('leaves') or [it.get('leaf')]})
             continue
         for lid in it.get('leaves') or [it.get('leaf')]:
             if lid in want:
@@ -288,7 +289,8 @@ def main():
         ms = sorted(members.get('grep') or [], key=lambda x: -(x.get('ts') or 0))
         cache = {}
         pool = [{'n': i + 1, 'itemId': m['id'], 'title': (m.get('title') or '')[:120],
-                 'cover': m.get('cover') or ''} for i, m in enumerate(ms[:POOL])]
+                 'cover': m.get('cover') or '', 'leaves': m.get('leaves') or []}
+                for i, m in enumerate(ms[:POOL])]
         picked = filter_clean(pool, pool, cache)[:max(1, args.top)]
         for i, c in enumerate(picked):
             c['n'] = i + 1
