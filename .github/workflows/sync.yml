@@ -169,43 +169,8 @@ jobs:
           include-hidden-files: true
           path: .work/plan-summary.json
 
-  clean:
-    needs: [preflight, plan]
-    if: always() && needs.preflight.outputs.r2_ok == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      max-parallel: 16
-      matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python3 -m pip install --no-cache-dir requests "rembg==2.0.88" "onnxruntime==1.32.0" pillow boto3
-      - name: Clean shard ${{ matrix.shard }}
-        env:
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-        run: |
-          python3 scripts/clean_covers_shard.py --shard "${{ matrix.shard }}" \
-            --plan-prefix "builds/${{ needs.preflight.outputs.run_id }}" \
-            --work-dir .work --workers 2 --upload
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: clean-${{ matrix.shard }}
-          include-hidden-files: true
-          path: .work/clean-*.json
-          if-no-files-found: warn
-
   finalize:
-    needs: [preflight, fetch, plan, clean]
+    needs: [preflight, fetch, plan]
     if: always() && needs.preflight.outputs.r2_ok == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -352,7 +317,7 @@ jobs:
           exit 1
 
   alert:
-    needs: [preflight, fetch, plan, clean, finalize]
+    needs: [preflight, fetch, plan, finalize]
     if: failure() || cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5

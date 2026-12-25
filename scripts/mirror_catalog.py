@@ -105,8 +105,8 @@ def main():
         if not item_id or not cover:
             continue
         leaf['cover'] = cover
-        leaf['coverClean'] = cover
         leaf['coverItemId'] = item_id
+        leaf.pop('coverClean', None)
         patched += 1
     missing = sorted(set(covers) - leaf_ids)
     if missing:

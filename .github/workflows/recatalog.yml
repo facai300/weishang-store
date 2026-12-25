@@ -1,0 +1,86 @@
+name: recatalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview | production'
+        default: 'preview'
+      source_build_id:
+        description: 'existing plan build id (empty = live production manifest buildId)'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 -m pip install --no-cache-dir requests boto3
+          npm ci
+      - name: Resolve source build
+        id: src
+        run: |
+          BID="${{ inputs.source_build_id }}"
+          if [ -z "$BID" ]; then
+            BID=$(python3 -c "import json,urllib.request; print(json.load(urllib.request.urlopen('https://weishang-store.pages.dev/catalog/manifest.json'))['buildId'])")
+          fi
+          echo "build_id=$BID" >> "$GITHUB_OUTPUT"
+          echo "source build: $BID"
+      - name: Finalize catalog from existing plan
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: |
+          python3 scripts/finalize_catalog.py \
+            --plan-prefix "builds/${{ steps.src.outputs.build_id }}" \
+            --build-id "${{ github.run_id }}" \
+            --asset-base "${{ secrets.R2_PUBLIC_BASE }}" --work-dir .work
+      - name: Extract reviews
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          python3 scripts/extract_reviews.py --work-dir .work \
+            --build-id "${{ github.run_id }}" --upload || echo "reviews_exit=$?"
+      - name: Validate catalog
+        run: python3 scripts/validate_catalog.py
+      - name: Clean working files
+        run: python3 scripts/finalize_catalog.py --clean-working
+      - name: Build site
+        run: npm run build
+      - name: Site budget
+        run: python3 scripts/check_site_budget.py --dist dist --forbid catalog/search-index.json --forbid-dir images
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ "${{ inputs.mode }}" = "production" ]; then
+            npx wrangler pages deploy dist --project-name weishang-store --commit-dirty=true
+          else
+            npx wrangler pages deploy dist --project-name weishang-store --branch preview-catalog --commit-dirty=true
+          fi
+      - name: Verify site
+        run: |
+          if [ "${{ inputs.mode }}" = "production" ]; then
+            python3 scripts/verify_site.py --base-url https://weishang-store.pages.dev --check-proxy
+          else
+            python3 scripts/verify_site.py --base-url https://preview-catalog.weishang-store.pages.dev
+          fi

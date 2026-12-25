@@ -25,7 +25,7 @@ def main():
 
     leaf_ids = set()
     item_locations = Counter()
-    missing_clean = 0
+    missing_image = 0
     total_leaf_items = 0
     for sec in manifest.get('sections', []):
         for leaf in sec.get('leaves', []):
@@ -48,19 +48,19 @@ def main():
                         errors.append(f'missing item id in {rel}')
                         continue
                     item_locations[iid] += 1
-                    if not (it.get('cleanImage') or it.get('m')):
-                        missing_clean += 1
+                    if not it.get('m'):
+                        missing_image += 1
             if count != leaf['count']:
                 errors.append(f"leaf count mismatch {leaf['id']} manifest={leaf['count']} chunks={count}")
 
     dup_items = sum(1 for v in item_locations.values() if v > 1)
     if dup_items:
         warnings.append(f"items with multiple leaf memberships (expected for multi-tag items): {dup_items}")
-    if missing_clean:
-        warnings.append(f"items without cleanImage: {missing_clean}")
+    if missing_image:
+        warnings.append(f"items without image: {missing_image}")
 
     print(f"items={len(search)} leaves={len(leaf_ids)} leaf_items={total_leaf_items} "
-          f"clean_missing={missing_clean} multi_leaf={dup_items}")
+          f"image_missing={missing_image} multi_leaf={dup_items}")
     for w in warnings:
         print('WARN', w)
     for e in errors:

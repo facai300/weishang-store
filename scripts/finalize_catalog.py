@@ -76,31 +76,15 @@ def slug(s):
 def lite(it):
     return {'i': it['id'], 't': (it['title'] or '')[:80], 'b': it.get('brand', ''),
             'l': it.get('leafName', ''), 's': it.get('section', ''),
-            'm': it.get('cleanImage') or it.get('image', ''), 'ts': it.get('ts', 0)}
+            'm': it.get('image', ''), 'ts': it.get('ts', 0)}
 
 
 def full(it):
     return {'id': it['id'], 'title': it['title'], 'image': it['image'],
-            'images': (it.get('images') or [])[:10], 'cleanImage': it.get('cleanImage', ''),
+            'images': (it.get('images') or [])[:10],
             'brand': it.get('brand', ''), 'section': it.get('section', ''),
             'leaf': it.get('leaf', ''), 'leafName': it.get('leafName', ''),
             'type': it.get('type', ''), 'source': it.get('source', ''), 'ts': it.get('ts', 0)}
-
-
-def load_clean_map(work_dir, r2_enabled):
-    if not r2_enabled:
-        p = os.path.join(work_dir, 'clean-map.json')
-        return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
-    from lib import r2
-    out = {}
-    for n in range(SEARCH_SHARDS):
-        key = f'meta/clean-map/shard-{n:02d}.json.gz'
-        try:
-            if r2.exists(key):
-                out.update(r2.get_json_gz(key))
-        except Exception:  # noqa: BLE001
-            pass
-    return out
 
 
 def main():
@@ -140,18 +124,9 @@ def main():
     else:
         raise SystemExit(f'no plan at {plan_path}')
     r2_enabled = bool(os.environ.get('R2_BUCKET'))
-    cmap = load_clean_map(args.work_dir, r2_enabled)
     leaf_covers = load_leaf_covers(r2_enabled)
 
-    items = []
-    for it in plan['items']:
-        rec = dict(it)
-        sid = SOURCE_IDS.get(it.get('source'), 'other')
-        if cmap.get(it['id']) == it.get('srcHash'):
-            rec['cleanImage'] = f"{args.asset_base}/covers/{sid}/{it['id']}.webp" if args.asset_base else ''
-        else:
-            rec['cleanImage'] = ''
-        items.append(rec)
+    items = [dict(it) for it in plan['items']]
 
     by_id = {it['id']: it for it in items}
     out = args.out
@@ -173,17 +148,18 @@ def main():
                           f, ensure_ascii=False, separators=(',', ':'))
             chunks.append(f'catalog/leaves/{fname}')
         brands = Counter(x.get('brand') for x in members if x.get('brand'))
-        pin = (leaf_covers.get(leaf['id']) or {}).get('itemId')
-        pinned = next((m for m in members if m['id'] == pin), None) if pin else None
+        pin_cfg = leaf_covers.get(leaf['id']) or {}
+        pin_id = pin_cfg.get('itemId')
+        pinned = next((m for m in members if m['id'] == pin_id), None) if pin_id else None
+        pin_cover = pin_cfg.get('cover') or ''
         cover = pinned or pick_cover(members)
         leaf_members[leaf['id']] = members
         logo_meta = BRAND_LOGOS.get(leaf['id']) or {}
+        cover_url = pin_cover if (pinned and pin_cover) else (cover.get('image', '') if cover else '')
         leaves_by_section[leaf['section']].append({
             'id': leaf['id'], 'name': leaf['name'],
             'names': leaf_names(leaf['id'], leaf['name']), 'count': len(members),
-            'cover': ((cover.get('cleanImage') or cover.get('image')) if pinned
-                      else (cover['image'] if cover else '')),
-            'coverClean': cover.get('cleanImage', '') if cover else '',
+            'cover': cover_url,
             **({'coverItemId': pinned['id']} if pinned else {}),
             **({'logo': f"{args.asset_base}/logos/watches/{logo_meta['slug']}.webp"}
                if logo_meta and args.asset_base else {}),
@@ -268,10 +244,10 @@ BAD_COVER = re.compile(r'尺码|码数|尺寸表|表格|下单|组合图|实拍|
 
 def pick_cover(members):
     for m in members:
-        if m.get('cleanImage') and not BAD_COVER.search(m.get('title') or ''):
+        if m.get('image') and not BAD_COVER.search(m.get('title') or ''):
             return m
     for m in members:
-        if m.get('cleanImage'):
+        if m.get('image'):
             return m
     return members[0] if members else None
 

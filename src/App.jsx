@@ -33,7 +33,7 @@ const getFeedLang = (manifest, lang) => {
 const getSearchLite = () => (searchLitePromise ||= json('/catalog/search-lite.json'))
 const fromLite = (x) => (x.id ? x : {
   id: x.i, title: x.t, titleShort: x.t, brand: x.b, leafName: x.l,
-  image: x.m, cleanImage: x.m, ts: x.ts || 0,
+  image: x.m, ts: x.ts || 0,
 })
 const getChunk = (path) => {
   if (!chunkCache.has(path)) {
@@ -102,7 +102,7 @@ const mergeTitles = (map) => (items) => (map && Object.keys(map).length
 
 function CleanImage({ item, className = '', alt = '', loading = 'lazy', ...rest }) {
   const fallback = imgUrl(item?.image || item?.cover)
-  const src = imgUrl(item?.cleanImage || item?.cleanCover || item?.image || item?.cover)
+  const src = imgUrl(item?.image || item?.cover)
   return (
     <img
       className={className}
@@ -283,7 +283,7 @@ function LeafPicture({ leaf, label }) {
            onError={() => setLogoOk(false)} />
     )
   }
-  return <CleanImage item={{ image: leaf?.cover, cleanImage: leaf?.coverClean, title: label || '' }} />
+  return <CleanImage item={{ image: leaf?.cover, title: label || '' }} />
 }
 
 function LeafTile({ leaf }) {
@@ -723,7 +723,7 @@ function ProductPage({ manifest, onContact }) {
   if (!item) return <div className="notice">{t(lang, 'missingProduct')}</div>
 
   const gallery = item.galleryImages?.length ? item.galleryImages : (item.images?.length ? item.images : [item.image])
-  const imgs = item.cleanImage ? [item.cleanImage, ...gallery.slice(1)] : gallery
+  const imgs = gallery
   const detailImgs = item.detailImages?.length ? item.detailImages : gallery
   const fallbackImg = (k) => item.images?.[Math.min(k, item.images.length - 1)] || item.image
   const onImgError = (e, k) => {
@@ -863,7 +863,7 @@ function SectionPage({ manifest }) {
   const secLabel = sectionLabel(section, lang)
   const heroItems = items.length
     ? items
-    : section.leaves.map((l) => ({ id: l.id, image: l.cover, cleanImage: l.coverClean, title: l.name }))
+    : section.leaves.map((l) => ({ id: l.id, image: l.cover, title: l.name }))
 
   return (
     <>

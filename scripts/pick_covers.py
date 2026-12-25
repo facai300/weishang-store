@@ -63,13 +63,10 @@ def load_plan_items(base, want, grep=''):
     asset = (manifest.get('assetBase') or '').rstrip('/')
     print(f'loading plan for build {build} ...', flush=True)
     plan = http_json(f'{asset}/builds/{build}/plan.json.gz')
-    srcs = json.load(open(SOURCES, encoding='utf-8'))['sources']
-    name_to_id = {x.get('name'): x['id'] for x in srcs}
     out = {}
     pat = re.compile(grep, re.I) if grep else None
     for it in plan['items']:
-        sid = name_to_id.get(it.get('source'), 'muzi')
-        cover = f'{asset}/covers/{sid}/{it["id"]}.webp'
+        cover = it.get('image') or ''
         if pat is not None:
             if pat.search(it.get('title') or ''):
                 out.setdefault('grep', []).append({
@@ -135,40 +132,6 @@ def score_item(it, keywords):
     if BAD_EXTRA.search(it.get('title') or ''):
         s -= 8
     return s
-
-
-def cutout_ok(data):
-    """True when the cover webp is a real transparent cut-out (not a raw photo)."""
-    from PIL import Image
-    if not data:
-        return False
-    try:
-        im = Image.open(io.BytesIO(data))
-        if im.mode not in ('RGBA', 'LA', 'PA'):
-            return False
-        a = im.convert('RGBA').getchannel('A').resize((64, 64))
-        hist = a.histogram()
-        clear = sum(hist[:32]) / (64 * 64)
-        return clear >= MIN_CLEAR
-    except Exception:  # noqa: BLE001
-        return False
-
-
-def filter_clean(picked, pool, cache, workers=16):
-    """Keep only candidates whose R2 cover is a clean transparent cut-out."""
-    from concurrent.futures import ThreadPoolExecutor
-    urls = [c['cover'] for c in pool if c.get('cover') and c['cover'] not in cache]
-
-    def dl(u):
-        return u, http_get(u, timeout=20)
-
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        for u, data in ex.map(dl, urls):
-            cache[u] = data
-    good = [c for c in picked if cutout_ok(cache.get(c.get('cover') or ''))]
-    if good:
-        return good
-    return picked  # nothing passed the alpha test; keep the scored list
 
 
 def render_sheet(rows, path, thumb=170, blobs=None):
@@ -323,8 +286,8 @@ def main():
         cache = {}
         pool = [{'n': i + 1, 'itemId': m['id'], 'title': (m.get('title') or '')[:120],
                  'cover': m.get('cover') or '', 'leaves': m.get('leaves') or []}
-                for i, m in enumerate(ms[:POOL])]
-        picked = filter_clean(pool, pool, cache)[:max(1, args.top)]
+                for i, m in enumerate(ms[:args.pool])]
+        picked = pool[:max(1, args.top)]
         for i, c in enumerate(picked):
             c['n'] = i + 1
         out = {'grep': picked}
@@ -355,7 +318,7 @@ def main():
         for _sc, m in cands[:max(args.top, args.pool)]:
             pool.append({'n': len(pool) + 1, 'itemId': m['id'],
                          'title': (m.get('title') or '')[:120], 'cover': m.get('cover') or ''})
-        picked = filter_clean(pool, pool, cache)[:max(1, args.top)]
+        picked = pool[:max(1, args.top)]
         for i, c in enumerate(picked):
             c['n'] = i + 1
         out[lid] = picked

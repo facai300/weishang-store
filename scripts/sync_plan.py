@@ -177,7 +177,6 @@ def main():
     ap.add_argument('--cap', type=int, default=5000)
     ap.add_argument('--dedupe-title-max', dest='dedupe_title_max', type=int, default=20,
                     help='only merge identical titles repeated at most N times in a leaf')
-    ap.add_argument('--shards', type=int, default=SHARDS)
     ap.add_argument('--json-out', default='')
     ap.add_argument('--upload', action='store_true')
     args = ap.parse_args()
@@ -503,30 +502,13 @@ def main():
     with open(os.path.join(out_dir, 'plan.json'), 'w', encoding='utf-8') as f:
         json.dump(plan, f, ensure_ascii=False, separators=(',', ':'))
 
-    # cover work shards: only items whose srcHash is not in the clean map
-    clean_map = load_clean_map(r2_enabled)
-    todo = [i for i in plan['items'] if clean_map.get(i['id']) != i['srcHash']]
-    buckets = defaultdict(list)
-    for i in todo:
-        buckets[fvn(i['id']) % args.shards].append(
-            {'id': i['id'], 'source': i['source'], 'image': i['image'], 'srcHash': i['srcHash']})
-    jobs_dir = os.path.join(args.work_dir, 'clean-jobs')
-    os.makedirs(jobs_dir, exist_ok=True)
-    for n in range(args.shards):
-        with open(os.path.join(jobs_dir, f'shard-{n:02d}.json'), 'w', encoding='utf-8') as f:
-            json.dump(buckets.get(n, []), f, ensure_ascii=False, separators=(',', ':'))
-
     if args.upload and r2_enabled:
         from lib import r2
         r2.put_json_gz(f'builds/{args.run_id}/plan.json.gz', plan)
-        for n in range(args.shards):
-            r2.put_json_gz(f'builds/{args.run_id}/clean-jobs/shard-{n:02d}.json.gz',
-                           buckets.get(n, []))
 
     summary = {
         'runId': args.run_id, 'items': len(plan['items']), 'leaves': len(plan['leaves']),
         'sources': source_status, 'dropped': dict(dropped), 'capped': capped,
-        'needClean': len(todo), 'cleanMaped': len(todo) != len(plan['items']),
         'vision': {'enabled': vision_on, 'moved': vision_moved,
                    'brandFilled': vision_brand, 'rescued': vision_rescued,
                    'pending': vision_pending_total, **glm_mod.stats()},
@@ -537,38 +519,11 @@ def main():
     if args.json_out:
         with open(args.json_out, 'w', encoding='utf-8') as f:
             json.dump(summary, f, ensure_ascii=False, indent=1)
-    print(f"PLAN items={summary['items']} leaves={summary['leaves']} "
-          f"need_clean={summary['needClean']} degraded={summary['degraded']}")
+    print(f"PLAN items={summary['items']} leaves={summary['leaves']} degraded={summary['degraded']}")
     print('  sources', source_status)
     if capped:
         print('  capped', capped[:10])
     return 0
-
-
-def fvn(s):
-    h = 2166136261
-    for b in str(s).encode('utf-8'):
-        h ^= b
-        h = (h * 16777619) & 0xFFFFFFFF
-    return h
-
-
-def load_clean_map(r2_enabled, prefix='meta/clean-map'):
-    if not r2_enabled:
-        local = os.path.join(ROOT, '.work', 'clean-map.json')
-        if os.path.exists(local):
-            return json.load(open(local, encoding='utf-8'))
-        return {}
-    from lib import r2
-    out = {}
-    for n in range(SHARDS):
-        key = f'{prefix}/shard-{n:02d}.json.gz'
-        try:
-            if r2.exists(key):
-                out.update(r2.get_json_gz(key))
-        except Exception:  # noqa: BLE001
-            pass
-    return out
 
 
 if __name__ == '__main__':
