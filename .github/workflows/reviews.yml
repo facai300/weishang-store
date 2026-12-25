@@ -1,0 +1,42 @@
+name: reviews
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: 'build id (empty = current live production manifest buildId)'
+        default: ''
+      limit:
+        description: 'max items per country'
+        default: '120'
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --no-cache-dir requests boto3
+      - name: Extract and upload reviews
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          python3 scripts/extract_reviews.py --work-dir .work \
+            --build-id "${{ inputs.build_id || '' }}" \
+            --limit "${{ inputs.limit || 120 }}" \
+            --out .work/reviews.json --upload
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reviews-data
+          path: .work/reviews.json
+          if-no-files-found: warn

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">
+  <defs>
+    <clipPath id="r"><rect width="240" height="160" rx="26"/></clipPath>
+    <clipPath id="f"><rect width="240" height="160"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="240" height="160" fill="#012169"/>
+    <g clip-path="url(#f)">
+      <path d="M0 0 L240 160 M240 0 L0 160" stroke="#fff" stroke-width="28"/>
+      <path d="M0 0 L240 160 M240 0 L0 160" stroke="#c8102e" stroke-width="12"/>
+      <path d="M120 0 V160 M0 80 H240" stroke="#fff" stroke-width="42"/>
+      <path d="M120 0 V160 M0 80 H240" stroke="#c8102e" stroke-width="24"/>
+    </g>
+  </g>
+</svg>

@@ -68,6 +68,18 @@ const getProduct = (id, manifest) => {
 
 const imgUrl = (p) => (p?.startsWith('http') ? p : `/${String(p || '').replace(/^\/+/, '')}`)
 
+const reviewsPromises = new Map()
+const getReviews = (manifest) => {
+  const base = assetBase(manifest)
+  const build = manifest?.buildId || ''
+  if (!base || !build) return Promise.resolve(null)
+  if (!reviewsPromises.has(build)) {
+    reviewsPromises.set(build, json(`${base}/catalog/v/${build}/reviews.json.gz?v=${encodeURIComponent(build)}`)
+      .catch(() => null))
+  }
+  return reviewsPromises.get(build)
+}
+
 const LangCtx = createContext(['zh', () => {}])
 const useL = () => useContext(LangCtx)
 
@@ -323,6 +335,109 @@ function FeedCard({ item }) {
   )
 }
 
+function ReviewsSection({ manifest }) {
+  const [lang] = useL()
+  const [data, setData] = useState(null)
+  useEffect(() => {
+    let alive = true
+    if (!manifest) return undefined
+    getReviews(manifest).then((d) => { if (alive) setData(d) })
+    return () => { alive = false }
+  }, [manifest])
+  const countries = (data?.countries || []).filter((c) => c && c.id && c.count > 0)
+  if (!countries.length) return null
+  return (
+    <section className="reviews-section">
+      <div className="reviews-banner">{t(lang, 'reviewBanner')}</div>
+      <div className="reviews-scroll">
+        {countries.map((c) => (
+          <Link key={c.id} to={`/reviews/${c.id}`} className="review-card">
+            <img className="review-flag" src={c.flag || `/flags/${c.id}.svg`} alt="" loading="lazy" />
+            <div className="review-title">{c.title}</div>
+            <div className="review-sub">{c.subtitle}</div>
+            <div className="review-count">{Number(c.count || 0).toLocaleString()} {t(lang, 'items')}</div>
+            <span className="review-cta"><span className="review-cta-icon" aria-hidden="true" />{c.cta}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function ReviewsPage({ manifest }) {
+  const { countryId } = useParams()
+  const [lang] = useL()
+  const [data, setData] = useState(null)
+  const [loaded, setLoaded] = useState(false)
+  const [visible, setVisible] = useState(30)
+  const [active, setActive] = useState(null)
+  useEffect(() => {
+    let alive = true
+    setLoaded(false); setData(null); setVisible(30); setActive(null)
+    getReviews(manifest).then((d) => {
+      if (alive) { setData(d); setLoaded(true) }
+    })
+    return () => { alive = false }
+  }, [manifest, countryId])
+  useEffect(() => {
+    if (!active) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setActive(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active])
+  if (!manifest || !loaded) return <div className="loading">{t(lang, 'loading')}</div>
+  const country = (data?.countries || []).find((c) => c.id === countryId)
+  if (!country) {
+    return (
+      <>
+        <TopBar title={t(lang, 'noMatch')} back />
+        <div className="empty">{t(lang, 'noMatch')}</div>
+      </>
+    )
+  }
+  const items = country.items || []
+  return (
+    <>
+      <TopBar title={country.title} back />
+      <div className="reviews-page">
+        <div className="review-page-head">
+          <img className="review-flag-sm" src={country.flag || `/flags/${country.id}.svg`} alt="" />
+          <div>
+            <div className="review-page-sub">{country.subtitle}</div>
+            <div className="review-page-count">{Number(country.count || 0).toLocaleString()} {t(lang, 'items')}</div>
+          </div>
+        </div>
+        <div className="review-grid">
+          {items.slice(0, visible).map((it) => (
+            <button key={it.id} className="review-tile" onClick={() => setActive(it)}>
+              <div className="review-tile-img">
+                <img src={imgUrl(it.images?.[0])} alt="" loading="lazy" referrerPolicy="no-referrer" />
+              </div>
+              <div className="review-tile-title">{it.title || ''}</div>
+            </button>
+          ))}
+        </div>
+        {visible < items.length ? (
+          <button className="load-more" onClick={() => setVisible((v) => v + 30)}>
+            {t(lang, 'loadMore')}（{Math.min(visible, items.length)}/{items.length}）
+          </button>
+        ) : null}
+      </div>
+      {active ? (
+        <div className="review-lightbox" onClick={() => setActive(null)}>
+          <div className="review-lightbox-inner" onClick={(e) => e.stopPropagation()}>
+            <button className="review-lightbox-close" onClick={() => setActive(null)} aria-label={t(lang, 'close')}>✕</button>
+            {(active.images || []).map((u) => (
+              <img key={u} src={imgUrl(u)} alt="" loading="lazy" referrerPolicy="no-referrer" />
+            ))}
+            {active.title ? <div className="review-lightbox-title">{active.title}</div> : null}
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
 function Home({ manifest, onContact }) {
   const [lang] = useL()
   const items = useFeed(manifest, lang)
@@ -345,6 +460,8 @@ function Home({ manifest, onContact }) {
         items={heroImgs}
         action={<button className="home-openapp" onClick={onContact}>{t(lang, 'openApp')}</button>}
       />
+
+      <ReviewsSection manifest={manifest} />
 
       {manifest.sections.map((section) => (
         <section className="section" key={section.id}>
@@ -916,6 +1033,7 @@ export default function App() {
         <Route path="/section/:sectionId" element={<SectionPage manifest={manifest} />} />
         <Route path="/leaf/:leafId" element={<LeafPage manifest={manifest} />} />
         <Route path="/product/:id" element={<ProductPage manifest={manifest} onContact={() => setContactOpen(true)} />} />
+        <Route path="/reviews/:countryId" element={<ReviewsPage manifest={manifest} />} />
         <Route path="/search" element={<SearchPage manifest={manifest} />} />
         <Route path="*" element={<Home manifest={manifest} onContact={() => setContactOpen(true)} />} />
       </Routes>

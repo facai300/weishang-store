@@ -26,6 +26,7 @@ const DICT = {
     contactService: '联系客服', noContact: '还没有配置联系方式。', gotIt: '知道了',
     wechat: '微信', close: '关闭', sourceNote: '图片与描述版权归原供应商所有。',
     language: '语言', video: '视频', photos: '图集', collection: '系列',
+    reviewBanner: '📣 滑动查看 ➡ 真实全球买家订单 · 每日更新',
   },
   en: {
     whatsapp: 'WhatsApp', chatOnWhatsApp: 'Chat on WhatsApp', copyNumber: 'Copy number',
@@ -40,6 +41,7 @@ const DICT = {
     contactService: 'Contact us', noContact: 'No contact configured yet.', gotIt: 'Got it',
     wechat: 'WeChat', close: 'Close', sourceNote: 'Images and descriptions belong to the original supplier.',
     language: 'Language', video: 'Videos', photos: 'Photos', collection: 'Collection',
+    reviewBanner: '📣 Swipe to view ➡ Real global buyer orders · Updated daily',
   },
   ja: {
     whatsapp: 'WhatsApp', chatOnWhatsApp: 'WhatsAppでチャット', copyNumber: '番号をコピー',
@@ -55,6 +57,7 @@ const DICT = {
     contactService: 'お問い合わせ', noContact: '連絡先が設定されていません。', gotIt: '了解',
     wechat: 'WeChat', close: '閉じる', sourceNote: '画像と説明の著作権は仕入れ先に帰属します。',
     language: '言語', video: '動画', photos: '写真', collection: 'コレクション',
+    reviewBanner: '📣 スワイプして見る ➡ 世界中の実際の購入者レビュー · 毎日更新',
   },
   ko: {
     whatsapp: 'WhatsApp', chatOnWhatsApp: 'WhatsApp 채팅', copyNumber: '번호 복사',
@@ -70,6 +73,7 @@ const DICT = {
     noContact: '연락처가 설정되지 않았습니다.', gotIt: '확인', wechat: '위챗', close: '닫기',
     sourceNote: '이미지와 설명의 저작권은 공급처에 있습니다.', language: '언어', video: '동영상',
     photos: '사진', collection: '컬렉션',
+    reviewBanner: '📣 옆으로 넘겨 보기 ➡ 실제 해외 구매자 후기 · 매일 업데이트',
   },
   es: {
     whatsapp: 'WhatsApp', chatOnWhatsApp: 'Chatear por WhatsApp', copyNumber: 'Copiar número',
@@ -85,6 +89,7 @@ const DICT = {
     gotIt: 'Entendido', wechat: 'WeChat', close: 'Cerrar',
     sourceNote: 'Las imágenes y descripciones pertenecen al proveedor original.', language: 'Idioma',
     video: 'Vídeos', photos: 'Fotos', collection: 'Colección',
+    reviewBanner: '📣 Desliza para ver ➡ Pedidos reales de compradores globales · Actualizado a diario',
   },
   fr: {
     whatsapp: 'WhatsApp', chatOnWhatsApp: 'Discuter sur WhatsApp', copyNumber: 'Copier le numéro',
@@ -100,6 +105,7 @@ const DICT = {
     gotIt: 'Compris', wechat: 'WeChat', close: 'Fermer',
     sourceNote: 'Les images et descriptions appartiennent au fournisseur.', language: 'Langue',
     video: 'Vidéos', photos: 'Photos', collection: 'Collection',
+    reviewBanner: '📣 Glissez pour voir ➡ Commandes réelles d’acheteurs · Mis à jour chaque jour',
   },
   de: {
     whatsapp: 'WhatsApp', chatOnWhatsApp: 'Per WhatsApp chatten', copyNumber: 'Nummer kopieren',
@@ -115,6 +121,7 @@ const DICT = {
     gotIt: 'Verstanden', wechat: 'WeChat', close: 'Schließen',
     sourceNote: 'Bilder und Beschreibungen gehören dem Lieferanten.', language: 'Sprache',
     video: 'Videos', photos: 'Fotos', collection: 'Kollektion',
+    reviewBanner: '📣 Wischen zum Ansehen ➡ Echte Bestellungen weltweiter Kunden · Täglich aktualisiert',
   },
   ru: {
     whatsapp: 'WhatsApp', chatOnWhatsApp: 'Написать в WhatsApp', copyNumber: 'Скопировать номер',
@@ -130,6 +137,7 @@ const DICT = {
     noContact: 'Контакты не настроены.', gotIt: 'Понятно', wechat: 'WeChat', close: 'Закрыть',
     sourceNote: 'Изображения и описания принадлежат поставщику.', language: 'Язык',
     video: 'Видео', photos: 'Фото', collection: 'Коллекция',
+    reviewBanner: '📣 Листайте ➡ Реальные заказы покупателей со всего мира · Обновляется ежедневно',
   },
   ar: {
     whatsapp: 'WhatsApp', chatOnWhatsApp: 'دردشة عبر واتساب', copyNumber: 'نسخ الرقم',
@@ -145,6 +153,7 @@ const DICT = {
     gotIt: 'حسنًا', wechat: 'ويتشات', close: 'إغلاق',
     sourceNote: 'الصور والأوصاف ملك للمورّد الأصلي.', language: 'اللغة', video: 'فيديو',
     photos: 'صور', collection: 'مجموعة',
+    reviewBanner: '📣 اسحب للمشاهدة ➡ طلبات مشترين حقيقيين حول العالم · تحديث يومي',
   },
 }
 

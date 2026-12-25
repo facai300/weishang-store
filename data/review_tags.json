@@ -1,0 +1,50 @@
+{
+  "source": "muzi",
+  "countries": [
+    {
+      "id": "us",
+      "tagId": 93165669,
+      "tagName": "American praise🇺🇸美国",
+      "flag": "/flags/us.svg",
+      "title": "Real U.S. buyers",
+      "subtitle": "Real order reviews · Updated daily",
+      "cta": "View now"
+    },
+    {
+      "id": "it",
+      "tagId": 93165662,
+      "tagName": "Lode italiana🇮🇹意大利",
+      "flag": "/flags/it.svg",
+      "title": "Clienti reali italiani",
+      "subtitle": "Recensioni ordini reali · Ogni giorno",
+      "cta": "Vedi"
+    },
+    {
+      "id": "fr",
+      "tagId": 93165672,
+      "tagName": "Louange française🇫🇷法国",
+      "flag": "/flags/fr.svg",
+      "title": "Clients français",
+      "subtitle": "Avis de commandes réels · Mis à jour quotidiennement",
+      "cta": "Voir"
+    },
+    {
+      "id": "de",
+      "tagId": 93165666,
+      "tagName": "Von Deutschland gelobt🇩🇪德国",
+      "flag": "/flags/de.svg",
+      "title": "Echte deutsche Kunden",
+      "subtitle": "Echte Bewertungen · Täglich aktualisiert",
+      "cta": "Ansehen"
+    },
+    {
+      "id": "gb",
+      "tagId": 93166116,
+      "tagName": "British praise🇬🇧英国",
+      "flag": "/flags/gb.svg",
+      "title": "Real UK buyers",
+      "subtitle": "Real order reviews · Updated daily",
+      "cta": "View now"
+    }
+  ]
+}
