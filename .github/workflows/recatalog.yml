@@ -34,7 +34,9 @@ jobs:
         run: |
           BID="${{ inputs.source_build_id }}"
           if [ -z "$BID" ]; then
-            BID=$(python3 -c "import json,urllib.request; print(json.load(urllib.request.urlopen('https://weishang-store.pages.dev/catalog/manifest.json'))['buildId'])")
+            BID=$(curl -fsSL -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36' \
+              https://weishang-store.pages.dev/catalog/manifest.json \
+              | python3 -c "import sys,json; print(json.load(sys.stdin)['buildId'])")
           fi
           echo "build_id=$BID" >> "$GITHUB_OUTPUT"
           echo "source build: $BID"
